@@ -15,3 +15,4 @@
 | 2023 | [Solutions](src/main/scala/eu/sim642/adventofcode2023) | [Tests](src/test/scala/eu/sim642/adventofcode2023) |
 | 2024 | [Solutions](src/main/scala/eu/sim642/adventofcode2024) | [Tests](src/test/scala/eu/sim642/adventofcode2024) |
 | 2025 | [Solutions](src/main/scala/eu/sim642/adventofcode2025) | [Tests](src/test/scala/eu/sim642/adventofcode2025) |
+| 2026 | [Solutions](src/main/scala/eu/sim642/adventofcode2026) | [Tests](src/test/scala/eu/sim642/adventofcode2026) |
