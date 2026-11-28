@@ -45,12 +45,13 @@ object Day18 {
             if missingKeys.contains(key) // key is still needed
             if doors.keySet disjoint pathDoors // no doors in the way to key
             if missingKeys.keySet disjoint pathKeys // no other keys on the way to key
-
-            keyChar = missingKeys(key)
-            newRobots = robots.updated(robotI, key)
-            newMissingKeys = missingKeys - key
-            newDoors = doors.filterNot(_._2 == keyChar.toUpper) // TODO: optimize removal
-          } yield Node(newRobots, newMissingKeys, newDoors) -> distance
+          } yield {
+            val keyChar = missingKeys(key)
+            val newRobots = robots.updated(robotI, key)
+            val newMissingKeys = missingKeys - key
+            val newDoors = doors.filterNot(_._2 == keyChar.toUpper) // TODO: optimize removal
+            Node(newRobots, newMissingKeys, newDoors) -> distance
+          }
         }
 
         override def isTargetNode(node: Node, dist: Int): Boolean = node.missingKeys.isEmpty
