@@ -45,6 +45,7 @@ object Day25 {
         (state, m.group(1).toInt) -> (m.group(4).head, m.group(2).toInt, m.group(3) match {
           case "left" => Left
           case "right" => Right
+          case _ => throw new IllegalArgumentException("illegal move")
         })
       }).toMap
     }
