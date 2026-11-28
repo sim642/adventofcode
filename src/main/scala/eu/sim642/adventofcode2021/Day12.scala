@@ -25,7 +25,7 @@ object Day12 {
 
   object Part1 extends Part {
 
-    override case class Node(path: List[Cave]) extends PathNode
+    /*override*/ case class Node(path: List[Cave]) extends PathNode
 
     override def caveTraversal(caveMap: CaveMap): GraphTraversal[Node] & UnitNeighbors[Node] = new GraphTraversal[Node] with UnitNeighbors[Node] {
       override val startNode: Node = Node(List("start"))
@@ -41,7 +41,7 @@ object Day12 {
 
   object Part2 extends Part {
 
-    override case class Node(path: List[Cave])(val canDuplicateSmall: Boolean) extends PathNode
+    /*override*/ case class Node(path: List[Cave])(val canDuplicateSmall: Boolean) extends PathNode
 
     override def caveTraversal(caveMap: CaveMap): GraphTraversal[Node] & UnitNeighbors[Node] = new GraphTraversal[Node] with UnitNeighbors[Node] {
       override val startNode: Node = Node(List("start"))(true)

@@ -45,7 +45,7 @@ object Day2 {
   }
 
   object Part2 extends Part {
-    override case class Submarine(pos: Pos, aim: Int)
+    /*override*/ case class Submarine(pos: Pos, aim: Int)
 
     override protected val initialSubmarine: Submarine = Submarine(Pos.zero, 0)
 
