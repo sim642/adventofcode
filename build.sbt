@@ -2,7 +2,7 @@ name := "adventofcode"
 
 version := "0.1"
 
-scalaVersion := "3.7.4"
+scalaVersion := "3.10.1"
 scalacOptions ++= Seq(
   "-deprecation",
   "-feature",
