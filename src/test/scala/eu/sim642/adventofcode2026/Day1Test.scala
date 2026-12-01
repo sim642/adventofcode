@@ -35,4 +35,12 @@ class Day1Test extends AnyFunSuite {
   test("Part 1 input answer") {
     assert(multiplyCommonIds(parseIds(input)) == 281965740)
   }
+
+  test("Part 2 examples") {
+    assert(multiplyRareIds(parseIds(exampleInput)) == 193050)
+  }
+
+  test("Part 2 input answer") {
+    assert(multiplyRareIds(parseIds(input)) == 143638748)
+  }
 }
