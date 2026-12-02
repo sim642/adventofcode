@@ -6,21 +6,23 @@ import eu.sim642.adventofcodelib.IterableImplicits.*
 
 object Day2 {
 
-  type Program = String
+  type Color = Int
+  type Program = Seq[Color]
 
   private val colorOrder = "roygbv"
   private val colorIndex = colorOrder.zipWithIndex.toMap
+  private val initialColor = 0
 
-  def stepDistance(from: Int, to: Int): Int =
+  def stepDistance(from: Color, to: Color): Int =
     1 + (to - (from + 1)) %+ colorOrder.length
 
   def totalDistance(program: Program): Int =
-    ("r" + program).iterator.map(colorIndex).zipWithTail.map(stepDistance).sum
+    (initialColor +: program).iterator.zipWithTail.map(stepDistance).sum
 
   def rearrangeProgram(program: Program): Program = {
-    val initialRemaining = program.view.map(colorIndex).groupCount(identity)
+    val initialRemaining = program.groupCount(identity)
 
-    Seq.unfold((colorIndex('r'), initialRemaining))({ case (from, remaining) =>
+    Seq.unfold((initialColor, initialRemaining))({ case (from, remaining) =>
       val bestStep = remaining.maxByOption({ case (color, count) => stepDistance(from, color) * (if (count > 0) 1 else 0) })
       bestStep match {
         case Some((color, count)) if count > 0 =>
@@ -28,16 +30,18 @@ object Day2 {
           Some((color, (color, newRemaining)))
         case _ => None
       }
-    }).map(colorOrder).mkString
+    })
   }
 
   def totalRearrangedDistance(program: Program): Int =
     totalDistance(rearrangeProgram(program))
 
+  def parseProgram(input: String): Program = input.map[Int](colorIndex)
+
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day2.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(totalDistance(input))
-    println(totalRearrangedDistance(input))
+    println(totalDistance(parseProgram(input)))
+    println(totalRearrangedDistance(parseProgram(input)))
   }
 }

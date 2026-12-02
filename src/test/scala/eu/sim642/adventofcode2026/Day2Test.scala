@@ -16,27 +16,27 @@ class Day2Test extends AnyFunSuite {
   val exampleInput8 = "roygbvroygbvroygbv"
 
   test("Part 1 examples") {
-    assert(totalDistance(exampleInput) == 16)
-    assert(totalDistance(exampleInput2) == 11)
-    assert(totalDistance(exampleInput3) == 30)
-    assert(totalDistance(exampleInput4) == 35)
+    assert(totalDistance(parseProgram(exampleInput)) == 16)
+    assert(totalDistance(parseProgram(exampleInput2)) == 11)
+    assert(totalDistance(parseProgram(exampleInput3)) == 30)
+    assert(totalDistance(parseProgram(exampleInput4)) == 35)
   }
 
   test("Part 1 input answer") {
-    assert(totalDistance(input) == 3645)
+    assert(totalDistance(parseProgram(input)) == 3645)
   }
 
   test("Part 2 examples") {
-    assert(rearrangeProgram(exampleInput5) == "rrbbyy")
-    assert(rearrangeProgram(exampleInput6) == "rvvvbg")
+    assert(rearrangeProgram(parseProgram(exampleInput5)) == parseProgram("rrbbyy"))
+    assert(rearrangeProgram(parseProgram(exampleInput6)) == parseProgram("rvvvbg"))
 
-    assert(totalRearrangedDistance(exampleInput5) == 32)
-    assert(totalRearrangedDistance(exampleInput6) == 33)
-    assert(totalRearrangedDistance(exampleInput7) == 55)
-    assert(totalRearrangedDistance(exampleInput8) == 103)
+    assert(totalRearrangedDistance(parseProgram(exampleInput5)) == 32)
+    assert(totalRearrangedDistance(parseProgram(exampleInput6)) == 33)
+    assert(totalRearrangedDistance(parseProgram(exampleInput7)) == 55)
+    assert(totalRearrangedDistance(parseProgram(exampleInput8)) == 103)
   }
 
   test("Part 2 input answer") {
-    assert(totalRearrangedDistance(input) == 5887)
+    assert(totalRearrangedDistance(parseProgram(input)) == 5887)
   }
 }
