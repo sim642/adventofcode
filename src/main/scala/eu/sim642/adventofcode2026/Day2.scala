@@ -23,12 +23,17 @@ object Day2 {
     val initialRemaining = program.groupCount(identity)
 
     Seq.unfold((initialColor, initialRemaining))({ case (from, remaining) =>
-      val bestStep = remaining.maxByOption({ case (color, count) => stepDistance(from, color) * (if (count > 0) 1 else 0) })
+      val bestStep = remaining.maxByOption({ case (color, _) => stepDistance(from, color) })
       bestStep match {
-        case Some((color, count)) if count > 0 =>
-          val newRemaining = remaining + (color -> (count - 1))
+        case Some((color, count)) =>
+          val newRemaining = {
+            if (count > 1)
+              remaining + (color -> (count - 1))
+            else
+              remaining - color
+          }
           Some((color, (color, newRemaining)))
-        case _ => None
+        case None => None
       }
     })
   }
