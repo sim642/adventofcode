@@ -3,6 +3,7 @@ package eu.sim642.adventofcode2026
 import eu.sim642.adventofcodelib.Grid
 import eu.sim642.adventofcodelib.GridImplicits.*
 import eu.sim642.adventofcodelib.pos.Pos
+import eu.sim642.adventofcode2018.Day13.*
 
 object Day3 {
 
@@ -21,6 +22,30 @@ object Day3 {
     } yield 1).sum
   }
 
+  def countRotatedSquares(grid: Grid[Boolean]): Int = {
+    val poss =
+      (for {
+        (row, y) <- grid.view.zipWithIndex
+        (cell, x) <- row.view.zipWithIndex
+        pos = Pos(x, y)
+        if grid(pos)
+      } yield pos).toSet
+
+    // TODO: optimize?
+    (for {
+      pos1 <- poss.iterator
+      pos2 <- poss.iterator
+      if pos1.x < pos2.x && pos1.y <= pos2.y
+
+      d = pos2 - pos1
+      d2 = d.right
+      pos3 = pos2 + d2
+      if grid.containsPos(pos3) && grid(pos3)
+      pos4 = pos3 - d
+      if grid.containsPos(pos4) && grid(pos4) // need containsPos here
+    } yield 1).sum
+  }
+
   def parseGrid(input: String): Grid[Boolean] = input.linesIterator.map(_.toVector).toVector.mapGrid({
     case '#' => true
     case '.' => false
@@ -30,5 +55,6 @@ object Day3 {
 
   def main(args: Array[String]): Unit = {
     println(countSquares(parseGrid(input)))
+    println(countRotatedSquares(parseGrid(input)))
   }
 }
