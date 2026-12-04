@@ -13,6 +13,22 @@ class Day4Test extends AnyFunSuite {
       |??b?????
       |???""".stripMargin
 
+  val exampleInput2 =
+    """rro??
+      |?g
+      |?g???
+      |??r?????
+      |??g?
+      |??
+      |yy?v?o
+      |???v
+      |b?g??
+      |?y??v?or
+      |????r?o
+      |??
+      |?????
+      |?r??v?r""".stripMargin
+
   test("Part 1 examples") {
     val barcodes = parseBarcodes(exampleInput)
     assert(minInstructions(barcodes(0)) == 3)
@@ -27,5 +43,13 @@ class Day4Test extends AnyFunSuite {
 
   test("Part 1 input answer") {
     assert(totalInstructions(parseBarcodes(input)) == 7990)
+  }
+
+  test("Part 2 examples") {
+    assert(minInstructions2(parseBarcodes(exampleInput2)) == 16)
+  }
+
+  test("Part 2 input answer") {
+    assert(minInstructions2(parseBarcodes(input)) == 1729)
   }
 }

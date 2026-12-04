@@ -31,11 +31,15 @@ object Day4 {
   def totalInstructions(barcodes: Seq[Barcode]): Int =
     barcodes.map(minInstructions).sum
 
+  def minInstructions2(barcodes: Seq[Barcode]): Int =
+    minInstructions(barcodes.mkString(""))
+
   def parseBarcodes(input: String): Seq[Barcode] = input.linesIterator.toSeq
 
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day4.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
     println(totalInstructions(parseBarcodes(input)))
+    println(minInstructions2(parseBarcodes(input)))
   }
 }
