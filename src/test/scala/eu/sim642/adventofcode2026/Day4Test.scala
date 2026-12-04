@@ -38,18 +38,18 @@ class Day4Test extends AnyFunSuite {
     assert(minInstructions(barcodes(4)) == 1)
     assert(minInstructions(barcodes(5)) == 1)
 
-    assert(totalInstructions(barcodes) == 16)
+    assert(Part1.minInstructions(barcodes) == 16)
   }
 
   test("Part 1 input answer") {
-    assert(totalInstructions(parseBarcodes(input)) == 7990)
+    assert(Part1.minInstructions(parseBarcodes(input)) == 7990)
   }
 
   test("Part 2 examples") {
-    assert(minInstructions2(parseBarcodes(exampleInput2)) == 16)
+    assert(Part2.minInstructions(parseBarcodes(exampleInput2)) == 16)
   }
 
   test("Part 2 input answer") {
-    assert(minInstructions2(parseBarcodes(input)) == 1729)
+    assert(Part2.minInstructions(parseBarcodes(input)) == 1729)
   }
 }

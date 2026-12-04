@@ -28,18 +28,26 @@ object Day4 {
   def minInstructions(barcode: Barcode): Int =
     (1 to barcode.length).find(tryInstructions(barcode, _)).get
 
-  def totalInstructions(barcodes: Seq[Barcode]): Int =
-    barcodes.map(minInstructions).sum
+  trait Part {
+    def minInstructions(barcodes: Seq[Barcode]): Int
+  }
 
-  def minInstructions2(barcodes: Seq[Barcode]): Int =
-    minInstructions(barcodes.mkString(""))
+  object Part1 extends Part {
+    override def minInstructions(barcodes: Seq[Barcode]): Int =
+      barcodes.map(Day4.minInstructions).sum
+  }
+
+  object Part2 extends Part {
+    override def minInstructions(barcodes: Seq[Barcode]): Int =
+      Day4.minInstructions(barcodes.mkString(""))
+  }
 
   def parseBarcodes(input: String): Seq[Barcode] = input.linesIterator.toSeq
 
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day4.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(totalInstructions(parseBarcodes(input)))
-    println(minInstructions2(parseBarcodes(input)))
+    println(Part1.minInstructions(parseBarcodes(input)))
+    println(Part2.minInstructions(parseBarcodes(input)))
   }
 }
