@@ -1,7 +1,7 @@
 package eu.sim642.adventofcode2026
 
 import Day5.Button.*
-import eu.sim642.adventofcodelib.graph.{GraphSearch, SimultaneousBFS, UnitNeighbors}
+import eu.sim642.adventofcodelib.graph.{BFS, GraphSearch, GraphTraversal, SimultaneousBFS, UnitNeighbors}
 
 object Day5 {
 
@@ -38,6 +38,18 @@ object Day5 {
     SimultaneousBFS.search(graphSearch).nodes.sum
   }
 
+  def sumReachable2(buttons: Seq[Button]): Int = {
+
+    val graphTraversal = new GraphTraversal[Int] with UnitNeighbors[Int] {
+      override val startNode: Int = 0
+
+      override def unitNeighbors(n: Int): IterableOnce[Int] =
+        buttons.map(pressButton(n, _)).filter(_ <= 9999)
+    }
+
+    BFS.traverse(graphTraversal).nodes.sum
+  }
+
   def parseButton(s: String): Button = s match {
     case "[oct]" => Oct
     case "[bksp]" => Bksp
@@ -53,5 +65,6 @@ object Day5 {
 
   def main(args: Array[String]): Unit = {
     println(sumReachable(parseButtons(input)))
+    println(sumReachable2(parseButtons(input)))
   }
 }

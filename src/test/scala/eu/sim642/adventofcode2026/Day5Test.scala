@@ -30,4 +30,12 @@ class Day5Test extends AnyFunSuite {
   test("Part 1 input answer") {
     assert(sumReachable(parseButtons(input)) == 19096)
   }
+
+  test("Part 2 examples") {
+    assert(sumReachable2(parseButtons(exampleInput)) == 35332647)
+  }
+
+  test("Part 2 input answer") {
+    assert(sumReachable2(parseButtons(input)) == 40829482)
+  }
 }
