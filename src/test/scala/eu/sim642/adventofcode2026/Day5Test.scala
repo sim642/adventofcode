@@ -24,18 +24,18 @@ class Day5Test extends AnyFunSuite {
     assert(pressButton(2, Bksp) == 0)
     assert(pressButton(0, Bksp) == 0)
 
-    assert(sumReachable(parseButtons(exampleInput)) == 4268)
+    assert(Part1.sumReachable(parseButtons(exampleInput)) == 4268)
   }
 
   test("Part 1 input answer") {
-    assert(sumReachable(parseButtons(input)) == 19096)
+    assert(Part1.sumReachable(parseButtons(input)) == 19096)
   }
 
   test("Part 2 examples") {
-    assert(sumReachable2(parseButtons(exampleInput)) == 35332647)
+    assert(Part2.sumReachable(parseButtons(exampleInput)) == 35332647)
   }
 
   test("Part 2 input answer") {
-    assert(sumReachable2(parseButtons(input)) == 40829482)
+    assert(Part2.sumReachable(parseButtons(input)) == 40829482)
   }
 }

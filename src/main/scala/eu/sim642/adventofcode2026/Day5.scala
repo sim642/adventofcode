@@ -25,29 +25,37 @@ object Day5 {
     }
   }
 
-  def sumReachable(buttons: Seq[Button]): Int = {
-
-    val graphSearch = new GraphSearch[Int] with UnitNeighbors[Int] {
-      override val startNode: Int = 0
-
-      override def unitNeighbors(n: Int): IterableOnce[Int] = buttons.map(pressButton(n, _))
-
-      override def isTargetNode(n: Int, dist: Int): Boolean = dist == 3
-    }
-
-    SimultaneousBFS.search(graphSearch).nodes.sum
+  trait Part {
+    def sumReachable(buttons: Seq[Button]): Int
   }
 
-  def sumReachable2(buttons: Seq[Button]): Int = {
+  object Part1 extends Part {
+    override def sumReachable(buttons: Seq[Button]): Int = {
 
-    val graphTraversal = new GraphTraversal[Int] with UnitNeighbors[Int] {
-      override val startNode: Int = 0
+      val graphSearch = new GraphSearch[Int] with UnitNeighbors[Int] {
+        override val startNode: Int = 0
 
-      override def unitNeighbors(n: Int): IterableOnce[Int] =
-        buttons.map(pressButton(n, _)).filter(_ <= 9999)
+        override def unitNeighbors(n: Int): IterableOnce[Int] = buttons.map(pressButton(n, _))
+
+        override def isTargetNode(n: Int, dist: Int): Boolean = dist == 3
+      }
+
+      SimultaneousBFS.search(graphSearch).nodes.sum
     }
+  }
 
-    BFS.traverse(graphTraversal).nodes.sum
+  object Part2 extends Part {
+    override def sumReachable(buttons: Seq[Button]): Int = {
+
+      val graphTraversal = new GraphTraversal[Int] with UnitNeighbors[Int] {
+        override val startNode: Int = 0
+
+        override def unitNeighbors(n: Int): IterableOnce[Int] =
+          buttons.map(pressButton(n, _)).filter(_ <= 9999)
+      }
+
+      BFS.traverse(graphTraversal).nodes.sum
+    }
   }
 
   def parseButton(s: String): Button = s match {
@@ -64,7 +72,7 @@ object Day5 {
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day5.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(sumReachable(parseButtons(input)))
-    println(sumReachable2(parseButtons(input)))
+    println(Part1.sumReachable(parseButtons(input)))
+    println(Part2.sumReachable(parseButtons(input)))
   }
 }
