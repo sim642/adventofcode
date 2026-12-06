@@ -67,11 +67,12 @@ object Day6 {
 
     @tailrec
     def solve(col0: List[Light], prevRow: List[Light], acc: List[List[Light]]): List[List[Light]] = {
+      val newAcc = prevRow :: acc
       col0 match {
-        case Nil => acc.reverse // TODO: keep unreversed?
+        case Nil => newAcc.reverse // TODO: keep unreversed?
         case light :: newCol0 =>
           val row = solveRow(prevRow, light, Nil)
-          solve(newCol0, row, prevRow :: acc)
+          solve(newCol0, row, newAcc)
       }
     }
 
@@ -90,7 +91,8 @@ object Day6 {
     override def findCenter(lightNeighbors: LightNeighbors): Light = {
       val grid = solveGrid(lightNeighbors)
       val n = grid.size
-      grid(n / 2)(n / 2)
+      assert(grid(0).size == n)
+      grid(Pos(n / 2, n / 2))
     }
   }
 
