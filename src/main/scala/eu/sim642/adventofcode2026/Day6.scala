@@ -11,19 +11,17 @@ import scala.collection.SeqView
 object Day6 {
 
   type Light = Int
+  type LightNeighbors = Map[Light, Set[Light]]
 
   trait Part1Solution {
-    def findCenter(lights: Seq[(Light, Light)]): Light
+    def findCenter(lightNeighbors: LightNeighbors): Light
   }
 
   /**
    * Solution, which finds the graph center using distances.
    */
   object GraphCenterPart1Solution extends Part1Solution {
-    override def findCenter(lights: Seq[(Light, Light)]): Light = {
-      val lightNeighbors = lights.foldLeft(Map.empty[Light, Set[Light]].withDefaultValue(Set.empty))({ case (acc, (x, y)) =>
-        acc + (x -> (acc(x) + y)) + (y -> (acc(y) + x))
-      })
+    override def findCenter(lightNeighbors: LightNeighbors): Light = {
 
       def lightDistances(light: Light): collection.Map[Light, Int] = {
         val graphTraversal = new GraphTraversal[Light] with UnitNeighbors[Light] {
@@ -39,10 +37,7 @@ object Day6 {
     }
   }
 
-  def solveGrid(lights: Seq[(Light, Light)]): Grid[Light] = {
-    val lightNeighbors = lights.foldLeft(Map.empty[Light, Set[Light]].withDefaultValue(Set.empty))({ case (acc, (x, y)) =>
-      acc + (x -> (acc(x) + y)) + (y -> (acc(y) + x))
-    })
+  def solveGrid(lightNeighbors: LightNeighbors): Grid[Light] = {
 
     def solveRow1(prev: Light, light: Light): List[Light] = {
       val candidates = lightNeighbors(light).filter(neighbor => lightNeighbors(neighbor).size <= 3) - prev
@@ -85,15 +80,15 @@ object Day6 {
    * Solution, which solves the grid to find the center.
    */
   object SolveGridPart1Solution extends Part1Solution {
-    override def findCenter(lights: Seq[(Light, Light)]): Light = {
-      val grid = solveGrid(lights)
+    override def findCenter(lightNeighbors: LightNeighbors): Light = {
+      val grid = solveGrid(lightNeighbors)
       val n = grid.size
       grid(n / 2)(n / 2)
     }
   }
 
-  def findCoordinates(lights: Seq[(Light, Light)]): String = {
-    val grid = solveGrid(lights)
+  def findCoordinates(lightNeighbors: LightNeighbors): String = {
+    val grid = solveGrid(lightNeighbors)
     (for {
       grid2 <- grid.orientations
       pos1 = grid2.posOf(1)
@@ -106,13 +101,20 @@ object Day6 {
     } yield s"${pos.x},${pos.y}").head
   }
 
+
+  def lightNeighbors(lights: Seq[(Light, Light)]): LightNeighbors = {
+    lights.foldLeft(Map.empty.withDefaultValue(Set.empty))({ case (acc, (x, y)) =>
+      acc + (x -> (acc(x) + y)) + (y -> (acc(y) + x))
+    })
+  }
+
   def parseLine(s: String): SeqView[(Light, Light)] = s match {
     case s"$x-$ys" =>
       val xInt = x.toInt
       ys.split(',').view.map(y => (xInt, y.toInt))
   }
 
-  def parseLights(input: String): Seq[(Light, Light)] = input.linesIterator.flatMap(parseLine).toSeq
+  def parseLights(input: String): LightNeighbors = lightNeighbors(input.linesIterator.flatMap(parseLine).toSeq)
 
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day6.txt")).mkString.trim
 
