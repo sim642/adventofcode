@@ -41,7 +41,7 @@ object Day6Test {
   class Part2Test extends AnyFunSuite {
 
     test("Part 2 input answer") {
-      println(findCoordinates(parseLights(input)) == "39,40")
+      assert(findCoordinates(parseLights(input)) == "39,40")
     }
   }
 }
