@@ -96,19 +96,25 @@ object Day6 {
     }
   }
 
-  def findCoordinates(lightNeighbors: LightNeighbors, i: Light = 2026): String = {
+  private val defaultOrients = Map(
+    1 -> Pos(47, 30),
+    2 -> Pos(29, 59),
+    3 -> Pos(56, 35),
+  )
+
+  def findCoordinates(lightNeighbors: LightNeighbors, orients: Map[Light, Pos] = defaultOrients, i: Light = 2026): String = {
     val grid = solveGrid(lightNeighbors)
+    val orient = orients.head
     (for {
       orientedGrid <- grid.orientations
 
-      pos1 = orientedGrid.posOf(1)
-      offset = Pos(47, 30) - pos1
+      orientPos = orientedGrid.posOf(orient._1)
+      offset = orient._2 - orientPos
 
-      pos2 = Pos(29, 59) - offset
-      if orientedGrid.containsPos(pos2) && orientedGrid(pos2) == 2
-
-      pos3 = Pos(56, 35) - offset
-      if orientedGrid.containsPos(pos3) && orientedGrid(pos3) == 3
+      if orients.forall(orient => {
+        val pos = orient._2 - offset
+        orientedGrid.containsPos(pos) && orientedGrid(pos) == orient._1
+      })
 
       offsetPos = orientedGrid.posOf(i) + offset
     } yield s"${offsetPos.x},${offsetPos.y}").head

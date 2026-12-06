@@ -2,6 +2,7 @@ package eu.sim642.adventofcode2026
 
 import Day6.*
 import Day6Test.*
+import eu.sim642.adventofcodelib.pos.Pos
 import org.scalatest.Suites
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -39,6 +40,16 @@ object Day6Test {
 
 
   class Part2Test extends AnyFunSuite {
+
+    test("Part 2 examples") {
+      val orients = Map(
+        1 -> Pos(11, 20),
+        2 -> Pos(10, 22),
+        3 -> Pos(12, 20),
+      )
+
+      assert(findCoordinates(parseLights(exampleInput), orients, 7) == "12,22")
+    }
 
     test("Part 2 input answer") {
       assert(findCoordinates(parseLights(input)) == "39,40")
