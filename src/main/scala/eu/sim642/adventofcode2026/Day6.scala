@@ -96,18 +96,22 @@ object Day6 {
     }
   }
 
-  def findCoordinates(lightNeighbors: LightNeighbors): String = {
+  def findCoordinates(lightNeighbors: LightNeighbors, i: Light = 2026): String = {
     val grid = solveGrid(lightNeighbors)
     (for {
-      grid2 <- grid.orientations
-      pos1 = grid2.posOf(1)
-      d = Pos(47, 30) - pos1
-      pos2 = Pos(29, 59) - d
-      if grid2.containsPos(pos2) && grid2(pos2) == 2
-      pos3 = Pos(56, 35) - d
-      if grid2.containsPos(pos3) && grid2(pos3) == 3
-      pos = grid2.posOf(2026) + d
-    } yield s"${pos.x},${pos.y}").head
+      orientedGrid <- grid.orientations
+
+      pos1 = orientedGrid.posOf(1)
+      offset = Pos(47, 30) - pos1
+
+      pos2 = Pos(29, 59) - offset
+      if orientedGrid.containsPos(pos2) && orientedGrid(pos2) == 2
+
+      pos3 = Pos(56, 35) - offset
+      if orientedGrid.containsPos(pos3) && orientedGrid(pos3) == 3
+
+      offsetPos = orientedGrid.posOf(i) + offset
+    } yield s"${offsetPos.x},${offsetPos.y}").head
   }
 
 
