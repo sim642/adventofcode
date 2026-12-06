@@ -40,43 +40,45 @@ object Day6 {
 
   def solveGrid(lightNeighbors: LightNeighbors): Grid[Light] = {
 
+    def isCorner(light: Light): Boolean = lightNeighbors(light).size == 2
+    def isEdge(light: Light): Boolean = lightNeighbors(light).size <= 3
+
     @tailrec
-    def solveRow1(light: Light, acc: List[Light]): List[Light] = {
-      val prev = acc.headOption.getOrElse(-1) // HACK
-      val candidates = lightNeighbors(light).filter(neighbor => lightNeighbors(neighbor).size <= 3) - prev
-      val candidate = candidates.head
-      if (lightNeighbors(candidate).size == 2) // reached corner
-        (candidate :: light :: acc).reverse
+    def solveEdge(light: Light, forbidden: Option[Light], acc: List[Light]): List[Light] = {
+      val candidates = lightNeighbors(light).filter(isEdge) -- forbidden.toSet
+      val newLight = candidates.head
+      val newAcc = light :: acc
+      if (isCorner(newLight)) // reached corner
+        (newLight :: newAcc).reverse // TODO: keep unreversed?
       else
-        solveRow1(candidate, light :: acc)
+        solveEdge(newLight, Some(light), newAcc)
     }
 
     @tailrec
-    def solveRow(prevRow: List[Light], prev: Light, acc: List[Light]): List[Light] = {
+    def solveRow(prevRow: List[Light], light: Light, acc: List[Light]): List[Light] = {
+      val newAcc = light :: acc
       prevRow match {
-        case pprev :: prev2 :: newPrevRow =>
-          val newLight = ((lightNeighbors(prev) & lightNeighbors(prev2)) - pprev).head
-          solveRow(prev2 :: newPrevRow, newLight, newLight :: acc)
-        case _ => acc.reverse
+        case forbidden :: (newPrevRow@(prevRowLight :: _)) =>
+          val newLight = ((lightNeighbors(light) & lightNeighbors(prevRowLight)) - forbidden).head
+          solveRow(newPrevRow, newLight, newAcc)
+        case _ => newAcc.reverse // TODO: keep unreversed?
       }
     }
 
     @tailrec
-    def solve(prevRow: List[Light], acc: List[List[Light]]): List[List[Light]] = {
-      val pprev = acc.headOption.flatMap(_.headOption).getOrElse(-1) // HACK
-      val light = prevRow.head
-      val candidates = lightNeighbors(light).filter(neighbor => lightNeighbors(neighbor).size <= 3) - prevRow(1) - pprev
-      val candidate = candidates.head
-      val newRow = candidate :: solveRow(prevRow, candidate, Nil)
-      if (lightNeighbors(candidate).size == 2) // reached corner
-        (newRow :: prevRow :: acc).reverse
-      else
-        solve(newRow, prevRow :: acc)
+    def solve(col0: List[Light], prevRow: List[Light], acc: List[List[Light]]): List[List[Light]] = {
+      col0 match {
+        case Nil => acc.reverse // TODO: keep unreversed?
+        case light :: newCol0 =>
+          val row = solveRow(prevRow, light, Nil)
+          solve(newCol0, row, prevRow :: acc)
+      }
     }
 
-    val row1 = solveRow1(lightNeighbors.find(_._2.size == 2).get._1, Nil)
-    val grid = solve(row1, Nil)
-    //println(grid)
+    val corner = lightNeighbors.keys.find(isCorner).get
+    val row0 = solveEdge(corner, None, Nil)
+    val col0 = solveEdge(corner, Some(row0(1)), Nil)
+    val grid = solve(col0.tail, row0, Nil)
 
     grid.map(_.toVector).toVector
   }
