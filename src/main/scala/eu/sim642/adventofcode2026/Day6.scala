@@ -1,6 +1,6 @@
 package eu.sim642.adventofcode2026
 
-import eu.sim642.adventofcodelib.Grid
+import eu.sim642.adventofcodelib.{GaussianElimination, Grid}
 import eu.sim642.adventofcodelib.graph.*
 import eu.sim642.adventofcode2020.Day20.OrientationGridOps
 import eu.sim642.adventofcodelib.pos.Pos
@@ -102,22 +102,61 @@ object Day6 {
     3 -> Pos(56, 35),
   )
 
-  def findCoordinates(lightNeighbors: LightNeighbors, orients: Map[Light, Pos] = defaultOrients, i: Light = 2026): String = {
-    val grid = solveGrid(lightNeighbors)
-    val orient = orients.head
-    (for {
-      orientedGrid <- grid.orientations
+  trait Part2Solution {
+    def findCoordinates(lightNeighbors: LightNeighbors, orients: Map[Light, Pos] = defaultOrients, i: Light = 2026): String
+  }
 
-      orientPos = orientedGrid.posOf(orient._1)
-      offset = orient._2 - orientPos
+  /**
+   * Solution, which naively checks each orientation of the solved grid.
+   * This seems faster on the example.
+   */
+  object NaivePart2Solution extends Part2Solution {
+    override def findCoordinates(lightNeighbors: LightNeighbors, orients: Map[Light, Pos], i: Light): String = {
+      val grid = solveGrid(lightNeighbors)
+      val orient = orients.head
+      (for {
+        orientedGrid <- grid.orientations
 
-      if orients.forall(orient => {
-        val pos = orient._2 - offset
-        orientedGrid.containsPos(pos) && orientedGrid(pos) == orient._1
-      })
+        orientPos = orientedGrid.posOf(orient._1)
+        offset = orient._2 - orientPos
 
-      offsetPos = orientedGrid.posOf(i) + offset
-    } yield s"${offsetPos.x},${offsetPos.y}").head
+        if orients.forall(orient => {
+          val pos = orient._2 - offset
+          orientedGrid.containsPos(pos) && orientedGrid(pos) == orient._1
+        })
+
+        offsetPos = orientedGrid.posOf(i) + offset
+      } yield s"${offsetPos.x},${offsetPos.y}").head
+    }
+  }
+
+  /**
+   * Solution, which uses Gaussian elimination to solve for the coordinate transformation.
+   * This seems faster on the input.
+   */
+  object GaussianEliminationPart2Solution extends Part2Solution {
+    override def findCoordinates(lightNeighbors: LightNeighbors, orients: Map[Light, Pos], i: Light): String = {
+      val grid = solveGrid(lightNeighbors)
+
+      /*
+      [a00 a01 a02]   [x]   [a00*x+a01*y+a02]   [x']
+      [a10 a11 a12] * [y] = [a10*x+a11*y+a12] = [y']
+      [  0   0   1]   [1]   [              1]   [ 1]
+      */
+
+      val (a, b) = orients.flatMap({ case (light, pos2) =>
+        val pos = grid.posOf(light)
+        Seq(
+          (Seq(pos.x, pos.y, 1,     0,     0, 0), pos2.x),
+          (Seq(    0,     0, 0, pos.x, pos.y, 1), pos2.y),
+        )
+      }).unzip
+      val Seq(a00, a01, a02, a10, a11, a12) = GaussianElimination.solve(a.toSeq, b.toSeq).get.evaluate(Seq.empty).get: @unchecked
+
+      val pos = grid.posOf(i)
+      val pos2 = Pos(a00 * pos.x + a01 * pos.y + a02, a10 * pos.x + a11 * pos.y + a12)
+      s"${pos2.x},${pos2.y}"
+    }
   }
 
 
@@ -139,6 +178,6 @@ object Day6 {
 
   def main(args: Array[String]): Unit = {
     println(SolveGridPart1Solution.findCenter(parseLights(input)))
-    println(findCoordinates(parseLights(input)))
+    println(GaussianEliminationPart2Solution.findCoordinates(parseLights(input)))
   }
 }

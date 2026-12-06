@@ -9,7 +9,8 @@ import org.scalatest.funsuite.AnyFunSuite
 class Day6Test extends Suites(
   new GraphCenterPart1SolutionTest,
   new SolveGridPart1SolutionTest,
-  new Part2Test,
+  new NaivePart2SolutionTest,
+  new GaussianEliminationPart2SolutionTest,
 )
 
 object Day6Test {
@@ -39,7 +40,7 @@ object Day6Test {
   class SolveGridPart1SolutionTest extends Part1SolutionTest(SolveGridPart1Solution)
 
 
-  class Part2Test extends AnyFunSuite {
+  abstract class Part2SolutionTest(part2Solution: Part2Solution) extends AnyFunSuite {
 
     test("Part 2 examples") {
       val orients = Map(
@@ -48,11 +49,15 @@ object Day6Test {
         3 -> Pos(12, 20),
       )
 
-      assert(findCoordinates(parseLights(exampleInput), orients, 7) == "12,22")
+      assert(part2Solution.findCoordinates(parseLights(exampleInput), orients, 7) == "12,22")
     }
 
     test("Part 2 input answer") {
-      assert(findCoordinates(parseLights(input)) == "39,40")
+      assert(part2Solution.findCoordinates(parseLights(input)) == "39,40")
     }
   }
+
+  class NaivePart2SolutionTest extends Part2SolutionTest(NaivePart2Solution)
+
+  class GaussianEliminationPart2SolutionTest extends Part2SolutionTest(GaussianEliminationPart2Solution)
 }
