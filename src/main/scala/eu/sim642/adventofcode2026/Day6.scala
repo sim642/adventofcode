@@ -4,8 +4,9 @@ import eu.sim642.adventofcodelib.Grid
 import eu.sim642.adventofcodelib.graph.*
 import eu.sim642.adventofcode2020.Day20.OrientationGridOps
 import eu.sim642.adventofcodelib.pos.Pos
-import eu.sim642.adventofcodelib.GridImplicits._
+import eu.sim642.adventofcodelib.GridImplicits.*
 
+import scala.annotation.tailrec
 import scala.collection.SeqView
 
 object Day6 {
@@ -39,38 +40,42 @@ object Day6 {
 
   def solveGrid(lightNeighbors: LightNeighbors): Grid[Light] = {
 
-    def solveRow1(prev: Light, light: Light): List[Light] = {
+    @tailrec
+    def solveRow1(light: Light, acc: List[Light]): List[Light] = {
+      val prev = acc.headOption.getOrElse(-1) // HACK
       val candidates = lightNeighbors(light).filter(neighbor => lightNeighbors(neighbor).size <= 3) - prev
       val candidate = candidates.head
       if (lightNeighbors(candidate).size == 2) // reached corner
-        List(light, candidate)
+        (candidate :: light :: acc).reverse
       else
-        light :: solveRow1(light, candidate)
+        solveRow1(candidate, light :: acc)
     }
 
-    def solveRow(prevRow: List[Light], prev: Light): List[Light] = {
+    @tailrec
+    def solveRow(prevRow: List[Light], prev: Light, acc: List[Light]): List[Light] = {
       prevRow match {
         case pprev :: prev2 :: newPrevRow =>
           val newLight = ((lightNeighbors(prev) & lightNeighbors(prev2)) - pprev).head
-          newLight :: solveRow(prev2 :: newPrevRow, newLight)
-        case _ => Nil
+          solveRow(prev2 :: newPrevRow, newLight, newLight :: acc)
+        case _ => acc.reverse
       }
     }
 
-    def solve(pprev: Light, prevRow: List[Light]): List[List[Light]] = {
+    @tailrec
+    def solve(prevRow: List[Light], acc: List[List[Light]]): List[List[Light]] = {
+      val pprev = acc.headOption.flatMap(_.headOption).getOrElse(-1) // HACK
       val light = prevRow.head
       val candidates = lightNeighbors(light).filter(neighbor => lightNeighbors(neighbor).size <= 3) - prevRow(1) - pprev
       val candidate = candidates.head
-      val newRow = candidate :: solveRow(prevRow, candidate)
+      val newRow = candidate :: solveRow(prevRow, candidate, Nil)
       if (lightNeighbors(candidate).size == 2) // reached corner
-        List(newRow)
+        (newRow :: prevRow :: acc).reverse
       else
-        newRow :: solve(light, newRow)
+        solve(newRow, prevRow :: acc)
     }
 
-    val row1 = solveRow1(-1, lightNeighbors.find(_._2.size == 2).get._1)
-    val rows = solve(-1, row1)
-    val grid = row1 :: rows
+    val row1 = solveRow1(lightNeighbors.find(_._2.size == 2).get._1, Nil)
+    val grid = solve(row1, Nil)
     //println(grid)
 
     grid.map(_.toVector).toVector
