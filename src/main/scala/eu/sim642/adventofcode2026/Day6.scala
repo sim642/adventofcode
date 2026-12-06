@@ -12,22 +12,31 @@ object Day6 {
 
   type Light = Int
 
-  def findCenter(lights: Seq[(Light, Light)]): Light = {
-    val lightNeighbors = lights.foldLeft(Map.empty[Light, Set[Light]].withDefaultValue(Set.empty))({ case (acc, (x, y)) =>
-      acc + (x -> (acc(x) + y)) + (y -> (acc(y) + x))
-    })
+  trait Part1Solution {
+    def findCenter(lights: Seq[(Light, Light)]): Light
+  }
 
-    def lightDistances(light: Light): collection.Map[Light, Int] = {
-      val graphTraversal = new GraphTraversal[Light] with UnitNeighbors[Light] {
-        override val startNode: Light = light
+  /**
+   * Solution, which finds the graph center using distances.
+   */
+  object GraphCenterPart1Solution extends Part1Solution {
+    override def findCenter(lights: Seq[(Light, Light)]): Light = {
+      val lightNeighbors = lights.foldLeft(Map.empty[Light, Set[Light]].withDefaultValue(Set.empty))({ case (acc, (x, y)) =>
+        acc + (x -> (acc(x) + y)) + (y -> (acc(y) + x))
+      })
 
-        override def unitNeighbors(light: Light): IterableOnce[Light] = lightNeighbors(light)
+      def lightDistances(light: Light): collection.Map[Light, Int] = {
+        val graphTraversal = new GraphTraversal[Light] with UnitNeighbors[Light] {
+          override val startNode: Light = light
+
+          override def unitNeighbors(light: Light): IterableOnce[Light] = lightNeighbors(light)
+        }
+
+        BFS.traverse(graphTraversal).distances
       }
 
-      BFS.traverse(graphTraversal).distances
+      lightNeighbors.keys.minBy(light => lightDistances(light).values.max)
     }
-
-    lightNeighbors.keys.minBy(light => lightDistances(light).values.max)
   }
 
   def solveGrid(lights: Seq[(Light, Light)]): Grid[Light] = {
@@ -72,10 +81,15 @@ object Day6 {
     grid.map(_.toVector).toVector
   }
 
-  def findCenter2(lights: Seq[(Light, Light)]): Light = {
-    val grid = solveGrid(lights)
-    val n = grid.size
-    grid(n / 2)(n / 2)
+  /**
+   * Solution, which solves the grid to find the center.
+   */
+  object SolveGridPart1Solution extends Part1Solution {
+    override def findCenter(lights: Seq[(Light, Light)]): Light = {
+      val grid = solveGrid(lights)
+      val n = grid.size
+      grid(n / 2)(n / 2)
+    }
   }
 
   def findCoordinates(lights: Seq[(Light, Light)]): String = {
@@ -103,7 +117,7 @@ object Day6 {
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day6.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(findCenter(parseLights(input)))
+    println(SolveGridPart1Solution.findCenter(parseLights(input)))
     println(findCoordinates(parseLights(input)))
   }
 }
