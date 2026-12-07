@@ -98,11 +98,11 @@ object Day7 {
       val sol = GaussianElimination.solve(a, b).get
 
       location => {
-        val locationXI = locationIndices(location)
-        val varXI = sol.dependentVars.indexOf(2 * locationXI)
-        val varYI = sol.dependentVars.indexOf(2 * locationXI + 1)
-        val x = (sol.constGenerator(varXI) /! sol.dependentGenerator(varXI)).get
-        val y = (sol.constGenerator(varYI) /! sol.dependentGenerator(varYI)).get
+        val locationI = locationIndices(location)
+        val xVar = sol.dependentVars.indexOf(2 * locationI)
+        val yVar = sol.dependentVars.indexOf(2 * locationI + 1)
+        val x = (sol.constGenerator(xVar) /! sol.dependentGenerator(xVar)).get
+        val y = (sol.constGenerator(yVar) /! sol.dependentGenerator(yVar)).get
         Pos(x, y)
       }
     }
