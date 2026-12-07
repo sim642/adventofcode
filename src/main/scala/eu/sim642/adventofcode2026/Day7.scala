@@ -18,10 +18,15 @@ object Day7 {
   type LocationInstructions = Seq[(Location, Instruction)] // contains duplicate keys for part 2!
 
   trait Solution {
-    def find(locationInstructions: LocationInstructions, location: Location): String
+    def makeFind(locationInstructions: LocationInstructions): Location => Pos
 
-    def findShovel(locationInstructions: LocationInstructions): String = find(locationInstructions, "SHOVEL")
-    def findBarrel(locationInstructions: LocationInstructions): String = find(locationInstructions, "X")
+    def find(locationInstructions: LocationInstructions)(location: Location): String = {
+      val Pos(x, y) = makeFind(locationInstructions)(location)
+      s"$x,$y"
+    }
+
+    def findShovel(locationInstructions: LocationInstructions): String = find(locationInstructions)("SHOVEL")
+    def findBarrel(locationInstructions: LocationInstructions): String = find(locationInstructions)("X")
   }
 
   /**
@@ -29,8 +34,8 @@ object Day7 {
    * Doesn't work for part 2.
    */
   object TopDownSolution extends Solution {
-    override def find(locationInstructions: LocationInstructions, location: Location): String = {
-      val locationInstructionsMap = locationInstructions.toMap
+    override def makeFind(locationInstructions: LocationInstructions): Location => Pos = {
+      val locationInstructionsMap = locationInstructions.toMap // TODO: drops duplicates
 
       // TODO: memoize?
       def find(location: Location): Pos = locationInstructionsMap(location) match {
@@ -41,8 +46,7 @@ object Day7 {
           Pos(pos2.x / 2, pos2.y / 2)
       }
 
-      val pos = find(location)
-      s"${pos.x},${pos.y}"
+      find
     }
   }
 
@@ -51,7 +55,7 @@ object Day7 {
    * Works for part 2.
    */
   object GaussianEliminationSolution extends Solution {
-    def find(locationInstructions: LocationInstructions, location: Location): String = {
+    override def makeFind(locationInstructions: LocationInstructions): Location => Pos = {
       val locations = locationInstructions.flatMap({ case (location, instruction) =>
         val instructionLocations = instruction match {
           case At(_) => Seq.empty
@@ -91,14 +95,16 @@ object Day7 {
             )
         }
       }).unzip
-
       val sol = GaussianElimination.solve(a, b).get
-      val locationXI = locationIndices(location)
-      val varXI = sol.dependentVars.indexOf(2 * locationXI)
-      val varYI = sol.dependentVars.indexOf(2 * locationXI + 1)
-      val x = (sol.constGenerator(varXI) /! sol.dependentGenerator(varXI)).get
-      val y = (sol.constGenerator(varYI) /! sol.dependentGenerator(varYI)).get
-      s"$x,$y"
+
+      location => {
+        val locationXI = locationIndices(location)
+        val varXI = sol.dependentVars.indexOf(2 * locationXI)
+        val varYI = sol.dependentVars.indexOf(2 * locationXI + 1)
+        val x = (sol.constGenerator(varXI) /! sol.dependentGenerator(varXI)).get
+        val y = (sol.constGenerator(varYI) /! sol.dependentGenerator(varYI)).get
+        Pos(x, y)
+      }
     }
   }
 
