@@ -22,4 +22,8 @@ class Day7Test extends AnyFunSuite {
   test("Part 1 input answer") {
     assert(findShovel(parseLocationInstructions(input)) == "14615,12431")
   }
+
+  test("Part 2 input answer") {
+    assert(findBarrel(parseLocationInstructions(input)) == "13231,15187")
+  }
 }
