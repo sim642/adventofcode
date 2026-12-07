@@ -75,14 +75,14 @@ object Day7 {
         instruction match {
           case At(pos) =>
             Seq(
-              (zeroRow.updated(2 * locationI, 1), pos.x),
+              (zeroRow.updated(2 * locationI,     1), pos.x),
               (zeroRow.updated(2 * locationI + 1, 1), pos.y),
             )
           case OffsetFrom(offset, location2) =>
             val location2I = locationIndices(location2)
             // location = offset + location2  ==>  location - location2 = offset
             Seq(
-              (zeroRow.updated(2 * locationI, 1).updated(2 * location2I, -1), offset.x),
+              (zeroRow.updated(2 * locationI,     1).updated(2 * location2I,     -1), offset.x),
               (zeroRow.updated(2 * locationI + 1, 1).updated(2 * location2I + 1, -1), offset.y),
             )
           case Between(location1, location2) =>
@@ -90,7 +90,7 @@ object Day7 {
             val location2I = locationIndices(location2)
             // location = (location1 + location2) / 2  ==>  2*location = location1 + location2  ==>  2*location - location1 - location2 = 0
             Seq(
-              (zeroRow.updated(2 * locationI, 2).updated(2 * location1I, -1).updated(2 * location2I, -1), 0),
+              (zeroRow.updated(2 * locationI,     2).updated(2 * location1I,     -1).updated(2 * location2I,     -1), 0),
               (zeroRow.updated(2 * locationI + 1, 2).updated(2 * location1I + 1, -1).updated(2 * location2I + 1, -1), 0),
             )
         }
