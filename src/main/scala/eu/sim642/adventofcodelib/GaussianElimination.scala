@@ -17,7 +17,7 @@ object GaussianElimination {
   case class Solution[A: Integral](dependentVars: Seq[Int], dependentGenerator: Seq[A],
                                    freeVars: Seq[Int], freeGenerators: Seq[Seq[A]],
                                    constGenerator: Seq[A]) {
-    private lazy val freeGeneratorsTransposed = { // transpose of empty generators needs right length for lazyZip to work below
+    /*private*/ lazy val freeGeneratorsTransposed = { // transpose of empty generators needs right length for lazyZip to work below
       if (freeGenerators.isEmpty)
         constGenerator.map(_ => Nil)
       else

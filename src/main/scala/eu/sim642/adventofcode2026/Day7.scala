@@ -97,12 +97,16 @@ object Day7 {
       }).unzip
       val sol = GaussianElimination.solve(a, b).get
 
+      def evaluateVar(dependentVar: Int): Option[Int] = { // TODO: extract to library?
+        val i = sol.dependentVars.indexOf(dependentVar)
+        assert(sol.freeGeneratorsTransposed(i).forall(_ == 0)) // dependentVar doesn't actually depend on any free vars
+        sol.constGenerator(i) /! sol.dependentGenerator(i)
+      }
+
       location => {
         val locationI = locationIndices(location)
-        val xVar = sol.dependentVars.indexOf(2 * locationI)
-        val yVar = sol.dependentVars.indexOf(2 * locationI + 1)
-        val x = (sol.constGenerator(xVar) /! sol.dependentGenerator(xVar)).get
-        val y = (sol.constGenerator(yVar) /! sol.dependentGenerator(yVar)).get
+        val x = evaluateVar(2 * locationI).get
+        val y = evaluateVar(2 * locationI + 1).get
         Pos(x, y)
       }
     }
