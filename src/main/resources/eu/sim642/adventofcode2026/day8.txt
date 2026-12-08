@@ -1,0 +1,3 @@
+Seed: mrsnwqfb
+Password start: 1631
+Password length: 16
