@@ -1,5 +1,7 @@
 package eu.sim642.adventofcode2026
 
+import scala.annotation.tailrec
+
 object Day8 {
 
   case class Input(seed: String, start: Long, length: Int)
@@ -10,24 +12,33 @@ object Day8 {
   //def triangularRoot(i: Int): Int = Math.sqrt(2 * i).floor.toInt
   def triangularRoot(i: Long): Long = ((Math.sqrt(8 * i + 1) - 1) / 2).ceil.toLong // TODO: why ceil?
 
-  def findPassword(input: Input): String = {
-    val Input(seed, start, length) = input
-
-    def find(i: Long): Char = {
-      if (i < seed.length)
-        seed(i.toInt)
-      else {
-        val step = triangularRoot(i - seed.length + 1)
-        val newI = step - 1 + (step - (i - seed.length - triangular(step - 1)) - 1)
-        find(newI)
-      }
-    }
-
-    Seq.tabulate(length)(i => find(start + i)).mkString
+  trait Part {
+    def findPassword(input: Input): String
   }
 
-  def findPassword2(input: Input): String =
-    findPassword(input.copy(start = input.start + 100000000000000L))
+  object Part1 extends Part {
+    override def findPassword(input: Input): String = {
+      val Input(seed, start, length) = input
+
+      @tailrec
+      def find(i: Long): Char = {
+        if (i < seed.length)
+          seed(i.toInt)
+        else {
+          val step = triangularRoot(i - seed.length + 1)
+          val newI = step - 1 + (step - (i - seed.length - triangular(step - 1)) - 1)
+          find(newI)
+        }
+      }
+
+      Seq.tabulate(length)(i => find(start + i)).mkString
+    }
+  }
+
+  object Part2 extends Part {
+    override def findPassword(input: Input): String =
+      Part1.findPassword(input.copy(start = input.start + 100000000000000L))
+  }
 
   def parseInput(input: String): Input = input match {
     case s"Seed: $seed\nPassword start: $start\nPassword length: $length" =>
@@ -37,7 +48,7 @@ object Day8 {
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day8.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(findPassword(parseInput(input)))
-    println(findPassword2(parseInput(input)))
+    println(Part1.findPassword(parseInput(input)))
+    println(Part2.findPassword(parseInput(input)))
   }
 }

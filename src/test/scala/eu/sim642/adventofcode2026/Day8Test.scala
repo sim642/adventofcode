@@ -11,18 +11,18 @@ class Day8Test extends AnyFunSuite {
       |Password length: 8""".stripMargin
 
   test("Part 1 examples") {
-    assert(findPassword(parseInput(exampleInput)) == "dceacbed")
+    assert(Part1.findPassword(parseInput(exampleInput)) == "dceacbed")
   }
 
   test("Part 1 input answer") {
-    assert(findPassword(parseInput(input)) == "swnsfqwnmbfqwrwn")
+    assert(Part1.findPassword(parseInput(input)) == "swnsfqwnmbfqwrwn")
   }
 
   test("Part 2 examples") {
-    assert(findPassword2(parseInput(exampleInput)) == "edebcaac")
+    assert(Part2.findPassword(parseInput(exampleInput)) == "edebcaac")
   }
 
   test("Part 2 input answer") {
-    assert(findPassword2(parseInput(input)) == "smbwqfsnrsmbfqnw")
+    assert(Part2.findPassword(parseInput(input)) == "smbwqfsnrsmbfqnw")
   }
 }
