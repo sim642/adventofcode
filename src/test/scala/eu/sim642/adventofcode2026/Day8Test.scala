@@ -17,4 +17,12 @@ class Day8Test extends AnyFunSuite {
   test("Part 1 input answer") {
     assert(findPassword(parseInput(input)) == "swnsfqwnmbfqwrwn")
   }
+
+  test("Part 2 examples") {
+    assert(findPassword2(parseInput(exampleInput)) == "edebcaac")
+  }
+
+  test("Part 2 input answer") {
+    assert(findPassword2(parseInput(input)) == "smbwqfsnrsmbfqnw")
+  }
 }
