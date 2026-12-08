@@ -73,4 +73,11 @@ object NumberTheory {
     ans.sortBy(_._2)(using aIntegral.reverse)
       .reduceLeft(sieveCrt2(_, _))
   }
+
+  // TODO: generalize to Integral
+  def triangular(n: Long): Long = (n + 1) * n / 2
+
+  // TODO: generalize to Integral
+  //def triangularRoot(i: Int): Int = Math.sqrt(2 * i).floor.toInt
+  def triangularRoot(i: Long): Long = ((Math.sqrt(8 * i + 1) - 1) / 2).floor.toLong
 }

@@ -1,16 +1,12 @@
 package eu.sim642.adventofcode2026
 
+import eu.sim642.adventofcodelib.NumberTheory
+
 import scala.annotation.tailrec
 
 object Day8 {
 
   case class Input(seed: String, start: Long, length: Int)
-
-  // TODO: move to library?
-  def triangular(n: Long): Long = (n + 1) * n / 2
-
-  //def triangularRoot(i: Int): Int = Math.sqrt(2 * i).floor.toInt
-  def triangularRoot(i: Long): Long = ((Math.sqrt(8 * i + 1) - 1) / 2).ceil.toLong // TODO: why ceil?
 
   trait Part {
     def findPassword(input: Input): String
@@ -25,8 +21,9 @@ object Day8 {
         if (i < seed.length)
           seed(i.toInt)
         else {
-          val step = triangularRoot(i - seed.length + 1)
-          val newI = step - 1 + (step - (i - seed.length - triangular(step - 1)) - 1)
+          val n = i - seed.length // TODO: why not +1?
+          val step = NumberTheory.triangularRoot(n) // more like stepsBefore
+          val newI = step + (step - (n - NumberTheory.triangular(step)))
           find(newI)
         }
       }
