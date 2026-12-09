@@ -3,7 +3,7 @@ package eu.sim642.adventofcode2026
 import eu.sim642.adventofcodelib.Grid
 import eu.sim642.adventofcodelib.pos.Pos
 import eu.sim642.adventofcodelib.GridImplicits.*
-import eu.sim642.adventofcodelib.graph.{BFS, GraphTraversal, UnitNeighbors}
+import eu.sim642.adventofcodelib.graph.{BFS, GraphComponents, GraphSearch, GraphTraversal, UnitNeighbors}
 
 import scala.annotation.tailrec
 
@@ -133,6 +133,28 @@ object Day9 {
     BFS.traverse(graphTraversal).nodes.size == grid.countGrid(_ != '#')
   }
 
+  def findLoopSize(grid: Grid[Char], pos: Pos): Option[Int] = {
+    val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
+      override val startNode: Pos = pos // TODO: check if not #
+
+      override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
+        for {
+          offset <- traceDirections(grid(pos))
+          newPos = pos + offset
+        } yield newPos
+      }
+
+      override def isTargetNode(node: Pos, dist: Int): Boolean = grid(node) == '.'
+    }
+
+    //.nodes.size == grid.countGrid(_ != '#')
+    val r = BFS.search(graphSearch)
+    r.target match {
+      case None => Some(r.nodes.size)
+      case Some(_) => None
+    }
+  }
+
   def connectTraces(grid: Grid[Char]): Option[Grid[Char]] = {
     //printGrid(grid)
     //println()
@@ -142,6 +164,8 @@ object Day9 {
       Some(grid).filter(isSingleLoop)
     }
     else {
+      //printGrid(grid)
+      //println(pos)
       val traceDirection = for {
         offset <- Pos.axisOffsets.toSet
         newPos = pos + offset
@@ -160,12 +184,37 @@ object Day9 {
         if !traceDirections(newCell).contains(-offset)
       } yield offset
 
+      /*val graphComponents = new GraphComponents[Pos] {
+        override def nodes: IterableOnce[Pos] = {
+          for {
+            (row, y) <- grid.view.zipWithIndex
+            (cell, x) <- row.view.zipWithIndex
+            if cell != '.' && cell != '#'
+          } yield Pos(x, y)
+        }
+
+        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
+          for {
+            offset <- traceDirections(grid(pos))
+            newPos = pos + offset
+          } yield newPos
+        }
+      }
+
+      val components = BFS.components(graphComponents)*/
+
       (for {
-        (cell, cellTraceDirections) <- traceDirections
+        (cell, cellTraceDirections) <- traceDirections.view
+        if cell != '#'
         if traceDirection.subsetOf(cellTraceDirections)
         if blockedDirection.intersect(cellTraceDirections).isEmpty
         newGrid = grid.updatedGrid(pos, cell)
-        doneGrid <- connectTraces(deduceTraces(newGrid)) // TODO: do deduceTraces or not?
+
+        loopSize = findLoopSize(newGrid, pos)
+        if loopSize.forall(s => s == newGrid.countGrid(_ != '#')) // TODO: optimize size check
+
+        // TODO: deduceTraces helps but should check loop sizes
+        doneGrid <- connectTraces(newGrid) // TODO: do deduceTraces or not?
       } yield doneGrid).headOption
     }
   }
