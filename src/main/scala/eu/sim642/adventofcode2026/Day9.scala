@@ -8,6 +8,16 @@ import scala.annotation.tailrec
 
 object Day9 {
 
+  private val traceDirections = Map(
+    '|' -> Set(Pos(0, -1), Pos(0, 1)),
+    '-' -> Set(Pos(1, 0), Pos(-1, 0)),
+    'L' -> Set(Pos(0, -1), Pos(1, 0)),
+    'J' -> Set(Pos(0, -1), Pos(-1, 0)),
+    '7' -> Set(Pos(0, 1), Pos(-1, 0)),
+    'F' -> Set(Pos(0, 1), Pos(1, 0)),
+    '#' -> Set.empty[Pos],
+  )
+
   def printGrid(grid: Grid[Char]): Unit = {
     for (row <- grid) {
       for (cell <- row)
@@ -31,7 +41,7 @@ object Day9 {
           yield {
             if (cell == '.') {
               val pos = Pos(x, y)
-              val left = get(pos + Pos(-1, 0))
+              /*val left = get(pos + Pos(-1, 0))
               val right = get(pos + Pos(1, 0))
               val up = get(pos + Pos(0, -1))
               val down = get(pos + Pos(0, 1))
@@ -51,7 +61,31 @@ object Day9 {
                 case ('-'|'F'|'L', _, '-'|'7'|'J', _) => '-'
 
                 case _ => '.'
-              }
+              }*/
+              val traceDirection = for {
+                offset <- Pos.axisOffsets.toSet
+                newPos = pos + offset
+                if grid.containsPos(newPos)
+                newCell = grid(newPos)
+                //if traceDirections.contains(newCell)
+                if newCell != '.'
+                if traceDirections(newCell).contains(-offset)
+              } yield offset
+
+              val blockedDirection = for {
+                offset <- Pos.axisOffsets.toSet
+                newPos = pos + offset
+                newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
+                if newCell != '.'
+                if !traceDirections(newCell).contains(-offset)
+              } yield offset
+
+              if (traceDirection.size == 2)
+                traceDirections.find(_._2 == traceDirection).get._1
+              else if (blockedDirection.size == 2)
+                traceDirections.find(_._2 == Pos.axisOffsets.toSet -- blockedDirection).get._1
+              else
+                '.'
             }
             else
               cell
