@@ -3,6 +3,7 @@ package eu.sim642.adventofcode2026
 import eu.sim642.adventofcodelib.Grid
 import eu.sim642.adventofcodelib.pos.Pos
 import eu.sim642.adventofcodelib.GridImplicits.*
+import eu.sim642.adventofcodelib.box.Box
 import eu.sim642.adventofcodelib.graph.{BFS, GraphComponents, GraphSearch, GraphTraversal, UnitNeighbors}
 
 import scala.annotation.tailrec
@@ -155,15 +156,14 @@ object Day9 {
     }
   }
 
-  def connectTraces(grid: Grid[Char]): Option[Grid[Char]] = {
+  def connectTraces(grid: Grid[Char], poss: List[Pos]): Option[Grid[Char]] = {
     //printGrid(grid)
     //println()
 
-    val pos = grid.posOf('.')
-    if (pos.x < 0 && pos.y < 0) {// not found
+    if (poss.isEmpty)
       Some(grid).filter(isSingleLoop)
-    }
     else {
+      val pos = poss.head
       //printGrid(grid)
       //println(pos)
       val traceDirection = for {
@@ -214,9 +214,17 @@ object Day9 {
         if loopSize.forall(s => s == newGrid.countGrid(_ != '#')) // TODO: optimize size check
 
         // TODO: deduceTraces helps but should check loop sizes
-        doneGrid <- connectTraces(newGrid) // TODO: do deduceTraces or not?
+        doneGrid <- connectTraces(newGrid, poss.tail) // TODO: do deduceTraces or not?
       } yield doneGrid).headOption
     }
+  }
+
+  def connectTraces(grid: Grid[Char]): Option[Grid[Char]] = {
+    val poss = for {
+      pos <- Box(Pos.zero, Pos(grid(0).size - 1, grid.size - 1)).iterator
+      if grid(pos) == '.'
+    } yield pos
+    connectTraces(grid, poss.toList)
   }
 
   def connectedPrintTime(grid: Grid[Char]): Long = printTime(connectTraces(deduceTraces(grid)).get)
