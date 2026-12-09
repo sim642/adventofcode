@@ -1,0 +1,93 @@
+package eu.sim642.adventofcode2026
+
+import eu.sim642.adventofcodelib.Grid
+import eu.sim642.adventofcodelib.pos.Pos
+import eu.sim642.adventofcodelib.GridImplicits._
+
+import scala.annotation.tailrec
+
+object Day9 {
+
+  def printGrid(grid: Grid[Char]): Unit = {
+    for (row <- grid) {
+      for (cell <- row)
+        print(cell)
+      println()
+    }
+  }
+
+  @tailrec
+  def deduceTraces(grid: Grid[Char]): Grid[Char] = {
+
+    //printGrid(grid)
+    //println()
+
+    def get(pos: Pos): Char = if (grid.containsPos(pos)) grid(pos) else '#'
+
+    val newGrid = {
+      // TODO: use view for zipWithIndex?
+      for ((row, y) <- grid.zipWithIndex)
+        yield for ((cell, x) <- row.zipWithIndex)
+          yield {
+            if (cell == '.') {
+              val pos = Pos(x, y)
+              val left = get(pos + Pos(-1, 0))
+              val right = get(pos + Pos(1, 0))
+              val up = get(pos + Pos(0, -1))
+              val down = get(pos + Pos(0, 1))
+              (left, up, right, down) match {
+                case ('#'|'|'|'7'|'J', '#'|'-'|'L'|'J', _, _) => 'F'
+                case (_, '#'|'-'|'L'|'J', '#'|'|'|'F'|'L', _) => '7'
+                case (_, _, '#'|'|'|'F'|'L', '#'|'-'|'F'|'7') => 'J'
+                case ( '#'|'|'|'7'|'J', _, _, '#'|'-'|'F'|'7') => 'L'
+                case ( '#'|'|'|'7'|'J', _, '#'|'|'|'F'|'L', _) => '|'
+                case (_, '#'|'-'|'L'|'J', _, '#'|'-'|'F'|'7') => '-'
+
+                case (_, _, '-'|'7'|'J', '|'|'L'|'J') => 'F'
+                case ('-'|'F'|'L', _, _, '|'|'L'|'J') => '7'
+                case ('-'|'F'|'L', '|'|'F'|'7', _, _) => 'J'
+                case (_, '|'|'F'|'7', '-'|'7'|'J', _) => 'L'
+                case (_, '|'|'F'|'7', _, '|'|'L'|'J') => '|'
+                case ('-'|'F'|'L', _, '-'|'7'|'J', _) => '-'
+
+                case _ => '.'
+              }
+            }
+            else
+              cell
+          }
+    }
+
+    if (grid == newGrid)
+      grid
+    else
+      deduceTraces(newGrid)
+  }
+
+  def printTime(grid: Grid[Char]): Long = {
+    val height = grid.size
+    (for {
+      (row, y) <- grid.view.zipWithIndex
+      (cell, x) <- row.view.zipWithIndex
+      cellTime = cell match {
+        case '|' => 2
+        case '-' => 3
+        case 'F' => 5
+        case '7' => 7
+        case 'L' => 11
+        case 'J' => 13
+        case _ => 0
+      }
+    } yield cellTime * (1L + y + 1000 * x)).sum
+  }
+
+  def deducedPrintTime(grid: Grid[Char]): Long = printTime(deduceTraces(grid))
+
+  def parseGrid(input: String): Grid[Char] = input.linesIterator.map(_.toVector).toVector
+
+  lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day9.txt")).mkString.trim
+
+  def main(args: Array[String]): Unit = {
+    println(deducedPrintTime(parseGrid(input)))
+  }
+}
