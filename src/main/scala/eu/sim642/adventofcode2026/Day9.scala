@@ -210,8 +210,8 @@ object Day9 {
         if blockedDirection.intersect(cellTraceDirections).isEmpty
         newGrid = grid.updatedGrid(pos, cell)
 
-        loopSize = findLoopSize(newGrid, pos)
-        if loopSize.forall(s => s == newGrid.countGrid(_ != '#')) // TODO: optimize size check
+        loopSize = findLoopSize(newGrid, pos) // TODO: optimize loop check
+        if loopSize.isEmpty || poss.tail.isEmpty
 
         // TODO: deduceTraces helps but should check loop sizes
         doneGrid <- connectTraces(newGrid, poss.tail) // TODO: do deduceTraces or not?
