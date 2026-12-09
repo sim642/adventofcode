@@ -2,7 +2,8 @@ package eu.sim642.adventofcode2026
 
 import eu.sim642.adventofcodelib.Grid
 import eu.sim642.adventofcodelib.pos.Pos
-import eu.sim642.adventofcodelib.GridImplicits._
+import eu.sim642.adventofcodelib.GridImplicits.*
+import eu.sim642.adventofcodelib.graph.{BFS, GraphTraversal, UnitNeighbors}
 
 import scala.annotation.tailrec
 
@@ -117,11 +118,66 @@ object Day9 {
 
   def deducedPrintTime(grid: Grid[Char]): Long = printTime(deduceTraces(grid))
 
+  def isSingleLoop(grid: Grid[Char]): Boolean = {
+    val graphTraversal = new GraphTraversal[Pos] with UnitNeighbors[Pos] {
+      override val startNode: Pos = Pos.zero // TODO: check if not #
+
+      override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
+        for {
+          offset <- traceDirections(grid(pos))
+          newPos = pos + offset
+        } yield newPos
+      }
+    }
+
+    BFS.traverse(graphTraversal).nodes.size == grid.countGrid(_ != '#')
+  }
+
+  def connectTraces(grid: Grid[Char]): Option[Grid[Char]] = {
+    //printGrid(grid)
+    //println()
+
+    val pos = grid.posOf('.')
+    if (pos.x < 0 && pos.y < 0) {// not found
+      Some(grid).filter(isSingleLoop)
+    }
+    else {
+      val traceDirection = for {
+        offset <- Pos.axisOffsets.toSet
+        newPos = pos + offset
+        if grid.containsPos(newPos)
+        newCell = grid(newPos)
+        //if traceDirections.contains(newCell)
+        if newCell != '.'
+        if traceDirections(newCell).contains(-offset)
+      } yield offset
+
+      val blockedDirection = for {
+        offset <- Pos.axisOffsets.toSet
+        newPos = pos + offset
+        newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
+        if newCell != '.'
+        if !traceDirections(newCell).contains(-offset)
+      } yield offset
+
+      (for {
+        (cell, cellTraceDirections) <- traceDirections
+        if traceDirection.subsetOf(cellTraceDirections)
+        if blockedDirection.intersect(cellTraceDirections).isEmpty
+        newGrid = grid.updatedGrid(pos, cell)
+        doneGrid <- connectTraces(deduceTraces(newGrid)) // TODO: do deduceTraces or not?
+      } yield doneGrid).headOption
+    }
+  }
+
+  def connectedPrintTime(grid: Grid[Char]): Long = printTime(connectTraces(deduceTraces(grid)).get)
+
   def parseGrid(input: String): Grid[Char] = input.linesIterator.map(_.toVector).toVector
 
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day9.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
     println(deducedPrintTime(parseGrid(input)))
+    println(connectedPrintTime(parseGrid(input)))
   }
 }
