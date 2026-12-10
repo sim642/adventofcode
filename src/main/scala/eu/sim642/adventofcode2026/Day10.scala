@@ -18,30 +18,63 @@ object Day10 {
     } yield Pos(x, y)).toSeq
   }
 
-  def fewestRobotInstructions(region: Region, robot: Pos): Int = {
-    val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
-      override val startNode: Pos = robot
+  trait Part {
+    def fewestInstructions(region: Region): Int
 
-      override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-        for {
-          offset <- Pos.axisOffsets.view
-          newPos = pos + offset
-          if region(newPos) != '#'
-        } yield newPos
-      }
-
-      override def isTargetNode(pos: Pos, dist: Int): Boolean =
-        region(pos) == 'S'
-    }
-
-    BFS.search(graphSearch).target.get._2
+    def multiplyFewestInstructions(regions: Regions): Long =
+      regions.map(fewestInstructions).map(_.toLong).product
   }
 
-  def fewestInstructions(region: Region): Int =
-    findRobots(region).map(fewestRobotInstructions(region, _)).sum
+  object Part1 extends Part {
+    def fewestRobotInstructions(region: Region, robot: Pos): Int = {
+      val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
+        override val startNode: Pos = robot
 
-  def multiplyFewestInstructions(regions: Regions): Long =
-    regions.map(fewestInstructions).map(_.toLong).product
+        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
+          for {
+            offset <- Pos.axisOffsets.view
+            newPos = pos + offset
+            if region(newPos) != '#'
+          } yield newPos
+        }
+
+        override def isTargetNode(pos: Pos, dist: Int): Boolean =
+          region(pos) == 'S'
+      }
+
+      BFS.search(graphSearch).target.get._2
+    }
+
+    override def fewestInstructions(region: Region): Int =
+      findRobots(region).map(fewestRobotInstructions(region, _)).sum
+  }
+
+  object Part2 extends Part {
+    override def fewestInstructions(region: Region): Int = {
+      val graphSearch = new GraphSearch[Seq[Pos]] with UnitNeighbors[Seq[Pos]] {
+        override val startNode: Seq[Pos] = findRobots(region)
+
+        override def unitNeighbors(poss: Seq[Pos]): IterableOnce[Seq[Pos]] = {
+          for {
+            offset <- Pos.axisOffsets.view
+          } yield poss.map(pos => {
+            val newPos = pos + offset
+            if (region(newPos) != '#')
+              newPos
+            else
+              pos
+          })
+        }
+
+        override def isTargetNode(poss: Seq[Pos], dist: Int): Boolean =
+          poss.forall(pos => region(pos) == 'S')
+      }
+
+      val value = BFS.search(graphSearch).target.get._2
+      println(value)
+      value
+    }
+  }
 
   def parseRegion(s: String): Region = s.linesIterator.map(_.toVector).toVector
 
@@ -50,6 +83,7 @@ object Day10 {
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day10.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(multiplyFewestInstructions(parseRegions(input)))
+    println(Part1.multiplyFewestInstructions(parseRegions(input)))
+    println(Part2.multiplyFewestInstructions(parseRegions(input)))
   }
 }
