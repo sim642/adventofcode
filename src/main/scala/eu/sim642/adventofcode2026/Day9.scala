@@ -20,6 +20,28 @@ object Day9 {
     '#' -> Set.empty[Pos],
   )
 
+  def findTraceDirections(grid: Grid[Char], pos: Pos): Set[Pos] = {
+    for {
+      offset <- Pos.axisOffsets.toSet
+      newPos = pos + offset
+      if grid.containsPos(newPos)
+      newCell = grid(newPos)
+      //if traceDirections.contains(newCell)
+      if newCell != '.'
+      if traceDirections(newCell).contains(-offset)
+    } yield offset
+  }
+
+  def findBlockedDirections(grid: Grid[Char], pos: Pos): Set[Pos] = {
+    for {
+      offset <- Pos.axisOffsets.toSet
+      newPos = pos + offset
+      newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
+      if newCell != '.'
+      if !traceDirections(newCell).contains(-offset)
+    } yield offset
+  }
+
   def printGrid(grid: Grid[Char]): Unit = {
     for (row <- grid) {
       for (cell <- row)
@@ -42,24 +64,8 @@ object Day9 {
           yield {
             if (cell == '.') {
               val pos = Pos(x, y)
-
-              val traceDirection = for {
-                offset <- Pos.axisOffsets.toSet
-                newPos = pos + offset
-                if grid.containsPos(newPos)
-                newCell = grid(newPos)
-                //if traceDirections.contains(newCell)
-                if newCell != '.'
-                if traceDirections(newCell).contains(-offset)
-              } yield offset
-
-              val blockedDirection = for {
-                offset <- Pos.axisOffsets.toSet
-                newPos = pos + offset
-                newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
-                if newCell != '.'
-                if !traceDirections(newCell).contains(-offset)
-              } yield offset
+              val traceDirection = findTraceDirections(grid, pos)
+              val blockedDirection = findBlockedDirections(grid, pos)
 
               if (traceDirection.size == 2)
                 traceDirections.find(_._2 == traceDirection).get._1
@@ -142,23 +148,8 @@ object Day9 {
       Some(grid).filter(isSingleLoop)
     else {
       val pos = poss.head
-      val traceDirection = for {
-        offset <- Pos.axisOffsets.toSet
-        newPos = pos + offset
-        if grid.containsPos(newPos)
-        newCell = grid(newPos)
-        //if traceDirections.contains(newCell)
-        if newCell != '.'
-        if traceDirections(newCell).contains(-offset)
-      } yield offset
-
-      val blockedDirection = for {
-        offset <- Pos.axisOffsets.toSet
-        newPos = pos + offset
-        newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
-        if newCell != '.'
-        if !traceDirections(newCell).contains(-offset)
-      } yield offset
+      val traceDirection = findTraceDirections(grid, pos)
+      val blockedDirection = findBlockedDirections(grid, pos)
 
       (for {
         (cell, cellTraceDirections) <- traceDirections.view
