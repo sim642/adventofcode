@@ -25,6 +25,16 @@ class UnionFind[A](val nodes: Map[A, Node[A]]) {
   def sameRepr(x: A, y: A): Boolean =
     findRepr(x) == findRepr(y)
 
+  def sameRepr(xs: IterableOnce[A]): Boolean = {
+    val it = xs.iterator
+    if (it.hasNext) {
+      val xRepr = findRepr(it.next())
+      it.forall(xRepr == findRepr(_))
+    }
+    else
+      true
+  }
+
   def unioned(x: A, y: A): UnionFind[A] = {
     val xNode = findReprNode(x)
     val yNode = findReprNode(y)

@@ -1,10 +1,9 @@
 package eu.sim642.adventofcode2026
 
-import eu.sim642.adventofcodelib.Grid
-import eu.sim642.adventofcodelib.pos.Pos
 import eu.sim642.adventofcodelib.GridImplicits.*
 import eu.sim642.adventofcodelib.box.Box
-import eu.sim642.adventofcodelib.graph.{BFS, GraphComponents, GraphSearch, GraphTraversal, UnitNeighbors}
+import eu.sim642.adventofcodelib.pos.Pos
+import eu.sim642.adventofcodelib.{Grid, UnionFind}
 
 import scala.annotation.tailrec
 
@@ -52,16 +51,16 @@ object Day9 {
     (traceDirection.result(), blockedDirection.result())
   }
 
-  def findPossibleCells(traceDirection: Set[Pos], blockedDirection: Set[Pos]): Iterable[Char] = { // TODO: precompute
+  def findPossibleCells(traceDirection: Set[Pos], blockedDirection: Set[Pos]): Iterable[(Char, Set[Pos])] = { // TODO: precompute
     for {
-      (cell, cellTraceDirections) <- traceDirections.view
+      p@(cell, cellTraceDirections) <- traceDirections.view
       if cell != '#'
       if traceDirection.subsetOf(cellTraceDirections)
       if blockedDirection.intersect(cellTraceDirections).isEmpty
-    } yield cell
+    } yield p
   }
 
-  def findPossibleCells(grid: Grid[Char], pos: Pos): Iterable[Char] = {
+  def findPossibleCells(grid: Grid[Char], pos: Pos): Iterable[(Char, Set[Pos])] = {
     val (traceDirection, blockedDirection) = findTraceBlockedDirections(grid, pos)
     findPossibleCells(traceDirection, blockedDirection)
   }
@@ -88,7 +87,7 @@ object Day9 {
               val pos = Pos(x, y)
               val possibleCells = findPossibleCells(grid, pos)
               if (possibleCells.sizeIs == 1)
-                possibleCells.head
+                possibleCells.head._1
               else
                 '.'
             }
@@ -121,20 +120,7 @@ object Day9 {
 
   def deducedPrintTime(grid: Grid[Char]): Long = printTime(deduceTraces(grid))
 
-  def isLoop(grid: Grid[Char], pos: Pos): Boolean = {
-    val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
-      override val startNode: Pos = pos
-
-      override def unitNeighbors(pos: Pos): IterableOnce[Pos] =
-        traceDirections(grid(pos)).map(pos + _)
-
-      override def isTargetNode(pos: Pos, dist: Int): Boolean = grid(pos) == '.' // stop when found end
-    }
-
-    BFS.search(graphSearch).target.isEmpty
-  }
-
-  def connectTraces(grid: Grid[Char], poss: List[Pos]): Option[Grid[Char]] = {
+  def connectTraces(grid: Grid[Char], poss: List[Pos], uf: UnionFind[Pos]): Option[Grid[Char]] = {
     //printGrid(grid)
     //println()
 
@@ -142,23 +128,38 @@ object Day9 {
       case Nil => Some(grid)
       case pos :: newPoss =>
         (for {
-          cell <- findPossibleCells(grid, pos)
+          (cell, cellTraceDirections) <- findPossibleCells(grid, pos)
+          traceNeighbors = cellTraceDirections.map(pos + _)
+          if newPoss.isEmpty || !uf.sameRepr(traceNeighbors) // if sameRepr then would form (small) loop
+
           newGrid = grid.updatedGrid(pos, cell)
-
-          if newPoss.isEmpty || !isLoop(newGrid, pos) // TODO: optimize loop check
-
+          newUf = updateUf(grid, pos, uf, traceNeighbors)
           // TODO: deduceTraces helps but should check loop sizes
-          doneGrid <- connectTraces(newGrid, newPoss) // TODO: do deduceTraces or not?
+          doneGrid <- connectTraces(newGrid, newPoss, newUf) // TODO: do deduceTraces or not?
         } yield doneGrid).headOption
     }
   }
 
+  def updateUf(grid: Grid[Char], pos: Pos, uf: UnionFind[Pos], traceNeighbors: Set[Pos]): UnionFind[Pos] = {
+    traceNeighbors
+      .filter(grid(_) != '.')
+      .foldLeft(uf)(_.unioned(pos, _))
+  }
+
   def connectTraces(grid: Grid[Char]): Option[Grid[Char]] = {
-    val poss = for {
-      pos <- Box(Pos.zero, Pos(grid(0).size - 1, grid.size - 1)).iterator
-      if grid(pos) == '.'
-    } yield pos
-    connectTraces(grid, poss.toList)
+    val allPoss = Box(Pos.zero, Pos(grid(0).size - 1, grid.size - 1)).iterator.toList
+    val poss = allPoss.filter(grid(_) == '.')
+
+    val uf = allPoss.foldLeft(new UnionFind(allPoss))({ case (uf, pos) =>
+      grid(pos) match {
+        case '.' | '#' => uf
+        case cell =>
+          val traceNeighbors = traceDirections(cell).map(pos + _)
+          updateUf(grid, pos, uf, traceNeighbors)
+      }
+    })
+
+    connectTraces(grid, poss, uf)
   }
 
   def connectedPrintTime(grid: Grid[Char]): Long = printTime(connectTraces(deduceTraces(grid)).get)

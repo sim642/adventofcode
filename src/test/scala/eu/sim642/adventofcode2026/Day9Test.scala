@@ -45,7 +45,7 @@ class Day9Test extends AnyFunSuite {
     assert(connectedPrintTime(parseGrid(exampleInput3)) == 2663193)
   }
 
-  ignore("Part 2 input answer") { // TODO: optimize (~13s)
+  test("Part 2 input answer") {
     assert(connectedPrintTime(parseGrid(input)) == 8828099725L)
   }
 }
