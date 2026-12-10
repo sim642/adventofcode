@@ -10,13 +10,23 @@ object Day10 {
   type Region = Grid[Char]
   type Regions = Seq[Region]
 
-  def findRobots(region: Region): Seq[Pos] = {
+  def findAll(region: Region, c: Char): Seq[Pos] = {
     (for {
       (row, y) <- region.view.zipWithIndex
       (cell, x) <- row.view.zipWithIndex
-      if cell == '@'
+      if cell == c
     } yield Pos(x, y)).toSeq
   }
+
+  def pathNeighbors(region: Region, pos: Pos): IterableOnce[Pos] = {
+    for {
+      offset <- Pos.axisOffsets.view
+      newPos = pos + offset
+      if region(newPos) != '#'
+    } yield newPos
+  }
+
+  def findRobots(region: Region): Seq[Pos] = findAll(region, '@')
 
   trait Part {
     def fewestInstructions(region: Region): Int
@@ -30,13 +40,8 @@ object Day10 {
       val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
         override val startNode: Pos = robot
 
-        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-          for {
-            offset <- Pos.axisOffsets.view
-            newPos = pos + offset
-            if region(newPos) != '#'
-          } yield newPos
-        }
+        override def unitNeighbors(pos: Pos): IterableOnce[Pos] =
+          pathNeighbors(region, pos)
 
         override def isTargetNode(pos: Pos, dist: Int): Boolean =
           region(pos) == 'S'
@@ -49,26 +54,15 @@ object Day10 {
       findRobots(region).map(fewestRobotInstructions(region, _)).sum
   }
 
-  def findShelters(region: Region): Seq[Pos] = {
-    (for {
-      (row, y) <- region.view.zipWithIndex
-      (cell, x) <- row.view.zipWithIndex
-      if cell == 'S'
-    } yield Pos(x, y)).toSeq
-  }
-
   object Part2 extends Part {
+    def findShelters(region: Region): Seq[Pos] = findAll(region, 'S')
+
     def shelterDistances(region: Region, shelter: Pos): collection.Map[Pos, Int] = {
       val graphTraversal = new GraphTraversal[Pos] with UnitNeighbors[Pos] {
         override val startNode: Pos = shelter
 
-        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-          for {
-            offset <- Pos.axisOffsets.view
-            newPos = pos + offset
-            if region(newPos) != '#'
-          } yield newPos
-        }
+        override def unitNeighbors(pos: Pos): IterableOnce[Pos] =
+          pathNeighbors(region, pos)
       }
 
       BFS.traverse(graphTraversal).distances
@@ -94,10 +88,10 @@ object Day10 {
         }
 
         override def isTargetNode(poss: Seq[Pos], dist: Int): Boolean =
-          poss.forall(pos => region(pos) == 'S')
+          poss.forall(region(_) == 'S')
 
         override def heuristic(poss: Seq[Pos]): Int =
-          (poss lazyZip distances).map((pos, dists) => dists(pos)).max
+          (distances lazyZip poss).map(_(_)).max
       }
 
       AStar.search(graphSearch).target.get._2
