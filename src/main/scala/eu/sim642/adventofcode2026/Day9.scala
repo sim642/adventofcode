@@ -20,26 +20,36 @@ object Day9 {
     '#' -> Set.empty[Pos],
   )
 
-  def findTraceDirections(grid: Grid[Char], pos: Pos): Set[Pos] = {
-    for {
-      offset <- Pos.axisOffsets.toSet
-      newPos = pos + offset
-      if grid.containsPos(newPos)
-      newCell = grid(newPos)
-      //if traceDirections.contains(newCell)
-      if newCell != '.'
-      if traceDirections(newCell).contains(-offset)
-    } yield offset
-  }
+  def findTraceBlockedDirections(grid: Grid[Char], pos: Pos): (Set[Pos], Set[Pos]) = {
+    /*Pos.axisOffsets.toSet
+      .flatMap { offset =>
+        val newPos = pos + offset
+        val newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
+        if (newCell != '.') {
+          if (traceDirections(newCell).contains(-offset))
+            Some(Left(offset))
+          else
+            Some(Right(offset))
+        }
+        else
+          None
+      }
+      .partitionMap(identity)*/
 
-  def findBlockedDirections(grid: Grid[Char], pos: Pos): Set[Pos] = {
-    for {
-      offset <- Pos.axisOffsets.toSet
-      newPos = pos + offset
-      newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
-      if newCell != '.'
-      if !traceDirections(newCell).contains(-offset)
-    } yield offset
+    // Use builders to avoid intermediate .toSet, and fuse flatMap and partitionMap.
+    val traceDirection = Set.newBuilder[Pos]
+    val blockedDirection = Set.newBuilder[Pos]
+    for (offset <- Pos.axisOffsets) {
+      val newPos = pos + offset
+      val newCell = if (grid.containsPos(newPos)) grid(newPos) else '#'
+      if (newCell != '.') {
+        if (traceDirections(newCell).contains(-offset))
+          traceDirection += offset
+        else
+          blockedDirection += offset
+      }
+    }
+    (traceDirection.result(), blockedDirection.result())
   }
 
   def findPossibleCells(traceDirection: Set[Pos], blockedDirection: Set[Pos]): Iterable[Char] = { // TODO: precompute
@@ -52,8 +62,7 @@ object Day9 {
   }
 
   def findPossibleCells(grid: Grid[Char], pos: Pos): Iterable[Char] = {
-    val traceDirection = findTraceDirections(grid, pos)
-    val blockedDirection = findBlockedDirections(grid, pos)
+    val (traceDirection, blockedDirection) = findTraceBlockedDirections(grid, pos)
     findPossibleCells(traceDirection, blockedDirection)
   }
 
