@@ -42,6 +42,21 @@ object Day9 {
     } yield offset
   }
 
+  def findPossibleCells(traceDirection: Set[Pos], blockedDirection: Set[Pos]): Iterable[Char] = { // TODO: precompute
+    for {
+      (cell, cellTraceDirections) <- traceDirections.view
+      if cell != '#'
+      if traceDirection.subsetOf(cellTraceDirections)
+      if blockedDirection.intersect(cellTraceDirections).isEmpty
+    } yield cell
+  }
+
+  def findPossibleCells(grid: Grid[Char], pos: Pos): Iterable[Char] = {
+    val traceDirection = findTraceDirections(grid, pos)
+    val blockedDirection = findBlockedDirections(grid, pos)
+    findPossibleCells(traceDirection, blockedDirection)
+  }
+
   def printGrid(grid: Grid[Char]): Unit = {
     for (row <- grid) {
       for (cell <- row)
@@ -62,13 +77,9 @@ object Day9 {
           yield {
             if (cell == '.') {
               val pos = Pos(x, y)
-              val traceDirection = findTraceDirections(grid, pos)
-              val blockedDirection = findBlockedDirections(grid, pos)
-
-              if (traceDirection.size == 2)
-                traceDirections.find(_._2 == traceDirection).get._1
-              else if (blockedDirection.size == 2)
-                traceDirections.find(_._2 == Pos.axisOffsets.toSet -- blockedDirection).get._1
+              val possibleCells = findPossibleCells(grid, pos)
+              if (possibleCells.sizeIs == 1)
+                possibleCells.head
               else
                 '.'
             }
@@ -121,14 +132,8 @@ object Day9 {
     poss match {
       case Nil => Some(grid)
       case pos :: newPoss =>
-        val traceDirection = findTraceDirections(grid, pos)
-        val blockedDirection = findBlockedDirections(grid, pos)
-
         (for {
-          (cell, cellTraceDirections) <- traceDirections.view
-          if cell != '#'
-          if traceDirection.subsetOf(cellTraceDirections)
-          if blockedDirection.intersect(cellTraceDirections).isEmpty
+          cell <- findPossibleCells(grid, pos)
           newGrid = grid.updatedGrid(pos, cell)
 
           if newPoss.isEmpty || !isLoop(newGrid, pos) // TODO: optimize loop check
