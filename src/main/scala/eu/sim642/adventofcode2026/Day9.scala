@@ -104,21 +104,6 @@ object Day9 {
 
   def deducedPrintTime(grid: Grid[Char]): Long = printTime(deduceTraces(grid))
 
-  def isSingleLoop(grid: Grid[Char]): Boolean = {
-    val graphTraversal = new GraphTraversal[Pos] with UnitNeighbors[Pos] {
-      override val startNode: Pos = Pos.zero // TODO: check if not #
-
-      override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-        for {
-          offset <- traceDirections(grid(pos))
-          newPos = pos + offset
-        } yield newPos
-      }
-    }
-
-    BFS.traverse(graphTraversal).nodes.size == grid.countGrid(_ != '#')
-  }
-
   def findLoopSize(grid: Grid[Char], pos: Pos): Option[Int] = {
     val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
       override val startNode: Pos = pos
@@ -145,7 +130,7 @@ object Day9 {
     //println()
 
     if (poss.isEmpty)
-      Some(grid).filter(isSingleLoop)
+      Some(grid)
     else {
       val pos = poss.head
       val traceDirection = findTraceDirections(grid, pos)
