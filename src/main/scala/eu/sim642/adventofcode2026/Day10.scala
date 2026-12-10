@@ -58,8 +58,25 @@ object Day10 {
   }
 
   object Part2 extends Part {
+    def shelterDistances(region: Region, shelter: Pos): collection.Map[Pos, Int] = {
+      val graphTraversal = new GraphTraversal[Pos] with UnitNeighbors[Pos] {
+        override val startNode: Pos = shelter
+
+        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
+          for {
+            offset <- Pos.axisOffsets.view
+            newPos = pos + offset
+            if region(newPos) != '#'
+          } yield newPos
+        }
+      }
+
+      BFS.traverse(graphTraversal).distances
+    }
+
     override def fewestInstructions(region: Region): Int = {
       val shelters = findShelters(region)
+      val distances = shelters.map(shelterDistances(region, _))
 
       val graphSearch = new GraphSearch[Seq[Pos]] with UnitNeighbors[Seq[Pos]] with Heuristic[Seq[Pos]] {
         override val startNode: Seq[Pos] = findRobots(region)
@@ -80,7 +97,7 @@ object Day10 {
           poss.forall(pos => region(pos) == 'S')
 
         override def heuristic(poss: Seq[Pos]): Int =
-          (poss lazyZip shelters).map(_ manhattanDistance _).max
+          (poss lazyZip distances).map((pos, dists) => dists(pos)).max
       }
 
       AStar.search(graphSearch).target.get._2
