@@ -55,8 +55,6 @@ object Day9 {
     //printGrid(grid)
     //println()
 
-    def get(pos: Pos): Char = if (grid.containsPos(pos)) grid(pos) else '#'
-
     val newGrid = {
       // TODO: use view for zipWithIndex?
       for ((row, y) <- grid.zipWithIndex)
@@ -86,7 +84,6 @@ object Day9 {
   }
 
   def printTime(grid: Grid[Char]): Long = {
-    val height = grid.size
     (for {
       (row, y) <- grid.view.zipWithIndex
       (cell, x) <- row.view.zipWithIndex
@@ -104,51 +101,41 @@ object Day9 {
 
   def deducedPrintTime(grid: Grid[Char]): Long = printTime(deduceTraces(grid))
 
-  def findLoopSize(grid: Grid[Char], pos: Pos): Option[Int] = {
+  def isLoop(grid: Grid[Char], pos: Pos): Boolean = {
     val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
       override val startNode: Pos = pos
 
-      override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-        for {
-          offset <- traceDirections(grid(pos))
-          newPos = pos + offset
-        } yield newPos
-      }
+      override def unitNeighbors(pos: Pos): IterableOnce[Pos] =
+        traceDirections(grid(pos)).map(pos + _)
 
-      override def isTargetNode(node: Pos, dist: Int): Boolean = grid(node) == '.'
+      override def isTargetNode(pos: Pos, dist: Int): Boolean = grid(pos) == '.' // stop when found end
     }
 
-    val r = BFS.search(graphSearch)
-    r.target match {
-      case None => Some(r.nodes.size)
-      case Some(_) => None
-    }
+    BFS.search(graphSearch).target.isEmpty
   }
 
   def connectTraces(grid: Grid[Char], poss: List[Pos]): Option[Grid[Char]] = {
     //printGrid(grid)
     //println()
 
-    if (poss.isEmpty)
-      Some(grid)
-    else {
-      val pos = poss.head
-      val traceDirection = findTraceDirections(grid, pos)
-      val blockedDirection = findBlockedDirections(grid, pos)
+    poss match {
+      case Nil => Some(grid)
+      case pos :: newPoss =>
+        val traceDirection = findTraceDirections(grid, pos)
+        val blockedDirection = findBlockedDirections(grid, pos)
 
-      (for {
-        (cell, cellTraceDirections) <- traceDirections.view
-        if cell != '#'
-        if traceDirection.subsetOf(cellTraceDirections)
-        if blockedDirection.intersect(cellTraceDirections).isEmpty
-        newGrid = grid.updatedGrid(pos, cell)
+        (for {
+          (cell, cellTraceDirections) <- traceDirections.view
+          if cell != '#'
+          if traceDirection.subsetOf(cellTraceDirections)
+          if blockedDirection.intersect(cellTraceDirections).isEmpty
+          newGrid = grid.updatedGrid(pos, cell)
 
-        loopSize = findLoopSize(newGrid, pos) // TODO: optimize loop check
-        if loopSize.isEmpty || poss.tail.isEmpty
+          if newPoss.isEmpty || !isLoop(newGrid, pos) // TODO: optimize loop check
 
-        // TODO: deduceTraces helps but should check loop sizes
-        doneGrid <- connectTraces(newGrid, poss.tail) // TODO: do deduceTraces or not?
-      } yield doneGrid).headOption
+          // TODO: deduceTraces helps but should check loop sizes
+          doneGrid <- connectTraces(newGrid, newPoss) // TODO: do deduceTraces or not?
+        } yield doneGrid).headOption
     }
   }
 
