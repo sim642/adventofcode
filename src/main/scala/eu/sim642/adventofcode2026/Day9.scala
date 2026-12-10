@@ -30,7 +30,6 @@ object Day9 {
 
   @tailrec
   def deduceTraces(grid: Grid[Char]): Grid[Char] = {
-
     //printGrid(grid)
     //println()
 
@@ -43,27 +42,7 @@ object Day9 {
           yield {
             if (cell == '.') {
               val pos = Pos(x, y)
-              /*val left = get(pos + Pos(-1, 0))
-              val right = get(pos + Pos(1, 0))
-              val up = get(pos + Pos(0, -1))
-              val down = get(pos + Pos(0, 1))
-              (left, up, right, down) match {
-                case ('#'|'|'|'7'|'J', '#'|'-'|'L'|'J', _, _) => 'F'
-                case (_, '#'|'-'|'L'|'J', '#'|'|'|'F'|'L', _) => '7'
-                case (_, _, '#'|'|'|'F'|'L', '#'|'-'|'F'|'7') => 'J'
-                case ( '#'|'|'|'7'|'J', _, _, '#'|'-'|'F'|'7') => 'L'
-                case ( '#'|'|'|'7'|'J', _, '#'|'|'|'F'|'L', _) => '|'
-                case (_, '#'|'-'|'L'|'J', _, '#'|'-'|'F'|'7') => '-'
 
-                case (_, _, '-'|'7'|'J', '|'|'L'|'J') => 'F'
-                case ('-'|'F'|'L', _, _, '|'|'L'|'J') => '7'
-                case ('-'|'F'|'L', '|'|'F'|'7', _, _) => 'J'
-                case (_, '|'|'F'|'7', '-'|'7'|'J', _) => 'L'
-                case (_, '|'|'F'|'7', _, '|'|'L'|'J') => '|'
-                case ('-'|'F'|'L', _, '-'|'7'|'J', _) => '-'
-
-                case _ => '.'
-              }*/
               val traceDirection = for {
                 offset <- Pos.axisOffsets.toSet
                 newPos = pos + offset
@@ -136,7 +115,7 @@ object Day9 {
 
   def findLoopSize(grid: Grid[Char], pos: Pos): Option[Int] = {
     val graphSearch = new GraphSearch[Pos] with UnitNeighbors[Pos] {
-      override val startNode: Pos = pos // TODO: check if not #
+      override val startNode: Pos = pos
 
       override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
         for {
@@ -148,7 +127,6 @@ object Day9 {
       override def isTargetNode(node: Pos, dist: Int): Boolean = grid(node) == '.'
     }
 
-    //.nodes.size == grid.countGrid(_ != '#')
     val r = BFS.search(graphSearch)
     r.target match {
       case None => Some(r.nodes.size)
@@ -164,8 +142,6 @@ object Day9 {
       Some(grid).filter(isSingleLoop)
     else {
       val pos = poss.head
-      //printGrid(grid)
-      //println(pos)
       val traceDirection = for {
         offset <- Pos.axisOffsets.toSet
         newPos = pos + offset
@@ -183,25 +159,6 @@ object Day9 {
         if newCell != '.'
         if !traceDirections(newCell).contains(-offset)
       } yield offset
-
-      /*val graphComponents = new GraphComponents[Pos] {
-        override def nodes: IterableOnce[Pos] = {
-          for {
-            (row, y) <- grid.view.zipWithIndex
-            (cell, x) <- row.view.zipWithIndex
-            if cell != '.' && cell != '#'
-          } yield Pos(x, y)
-        }
-
-        override def unitNeighbors(pos: Pos): IterableOnce[Pos] = {
-          for {
-            offset <- traceDirections(grid(pos))
-            newPos = pos + offset
-          } yield newPos
-        }
-      }
-
-      val components = BFS.components(graphComponents)*/
 
       (for {
         (cell, cellTraceDirections) <- traceDirections.view
