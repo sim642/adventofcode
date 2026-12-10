@@ -47,7 +47,7 @@ class Day10Test extends AnyFunSuite {
     assert(Part2.fewestInstructions(regions(2)) == 34)
   }
 
-  test("Part 2 input answer") {
-    //assert(Part2.multiplyFewestInstructions(parseRegions(input)) == 41523609600L)
+  ignore("Part 2 input answer") { // TODO: optimize (~14s)
+    assert(Part2.multiplyFewestInstructions(parseRegions(input)) == 861772800)
   }
 }

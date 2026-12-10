@@ -49,9 +49,19 @@ object Day10 {
       findRobots(region).map(fewestRobotInstructions(region, _)).sum
   }
 
+  def findShelters(region: Region): Seq[Pos] = {
+    (for {
+      (row, y) <- region.view.zipWithIndex
+      (cell, x) <- row.view.zipWithIndex
+      if cell == 'S'
+    } yield Pos(x, y)).toSeq
+  }
+
   object Part2 extends Part {
     override def fewestInstructions(region: Region): Int = {
-      val graphSearch = new GraphSearch[Seq[Pos]] with UnitNeighbors[Seq[Pos]] {
+      val shelters = findShelters(region)
+
+      val graphSearch = new GraphSearch[Seq[Pos]] with UnitNeighbors[Seq[Pos]] with Heuristic[Seq[Pos]] {
         override val startNode: Seq[Pos] = findRobots(region)
 
         override def unitNeighbors(poss: Seq[Pos]): IterableOnce[Seq[Pos]] = {
@@ -68,11 +78,12 @@ object Day10 {
 
         override def isTargetNode(poss: Seq[Pos], dist: Int): Boolean =
           poss.forall(pos => region(pos) == 'S')
+
+        override def heuristic(poss: Seq[Pos]): Int =
+          (poss lazyZip shelters).map(_ manhattanDistance _).max
       }
 
-      val value = BFS.search(graphSearch).target.get._2
-      println(value)
-      value
+      AStar.search(graphSearch).target.get._2
     }
   }
 
