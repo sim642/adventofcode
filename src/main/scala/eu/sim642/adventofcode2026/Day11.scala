@@ -113,7 +113,32 @@ object Day11 {
     }
   }
 
-  // TODO: try forward (open?) intervals solution
+  object ForwardIntervalPart2Solution extends Part2Solution {
+    import BackwardIntervalPart2Solution._
+
+    def exec(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
+      val i = target
+      val (cond, condNot) = fullInstruction.conditional match {
+        case None => (Some(i), None)
+        case Some(AccLt(y)) => (i.filterLt(y), i.filterGe(y))
+        case Some(AccGt(y)) => (i.filterGe(y + 1), i.filterLt(y + 1))
+      }
+      val value = cond.map(i => fullInstruction.instruction match {
+        case AccAdd(x) => i + x
+        case SubAcc(x) => i.neg + x
+      })
+      Seq(value, condNot).flatten
+    }
+
+    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
+      // TODO: don't hardcode bounds which are big enough but not too big to overflow
+      val all = fullInstructions.foldLeft(Map(Interval(-71796326612712L, 149288367527273L) -> 1L))({ case (accs, instruction) =>
+        accs.view.flatMap(p => exec(instruction, p._1).map(_ -> p._2)).groupMapReduce(_._1)(_._2)(_ + _)
+      })
+
+      all.filter(_._1.contains(target)).values.sum
+    }
+  }
 
   def parseConditional(s: String): Conditional = s match {
     case s"acc < $y" => AccLt(y.toLong)

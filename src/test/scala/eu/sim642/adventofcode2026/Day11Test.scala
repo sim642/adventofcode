@@ -9,6 +9,7 @@ class Day11Test extends Suites(
   new Part1Test,
   new BackwardSetPart2SolutionTest,
   new BackwardIntervalPart2SolutionTest,
+  new ForwardIntervalPart2SolutionTest,
 )
 
 object Day11Test {
@@ -58,4 +59,6 @@ object Day11Test {
   }
 
   class BackwardIntervalPart2SolutionTest extends Part2SolutionTest(BackwardIntervalPart2Solution)
+
+  class ForwardIntervalPart2SolutionTest extends Part2SolutionTest(ForwardIntervalPart2Solution)
 }
