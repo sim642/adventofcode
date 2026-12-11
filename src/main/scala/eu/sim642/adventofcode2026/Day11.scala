@@ -91,16 +91,21 @@ object Day11 {
       }
     }
 
+    def conditionalFilters(fullInstruction: FullInstruction): (Interval => Option[Interval], Interval => Option[Interval]) = {
+      fullInstruction.conditional match {
+        case None => (Some(_), _ => None)
+        case Some(AccLt(y)) => (_.filterLt(y), _.filterGe(y))
+        case Some(AccGt(y)) => (_.filterGe(y + 1), _.filterLt(y + 1))
+      }
+    }
+
     def execBackward(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
       val value = fullInstruction.instruction match {
         case AccAdd(x) => target + (-x)
         case SubAcc(x) => target.neg + x
       }
-      fullInstruction.conditional match {
-        case None => Seq(value)
-        case Some(AccLt(y)) => Seq(value).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
-        case Some(AccGt(y)) => Seq(value).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
-      }
+      val (cond, condNot) = conditionalFilters(fullInstruction)
+      Seq(value).flatMap(cond) ++ Seq(target).flatMap(condNot)
     }
 
     override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
@@ -118,16 +123,12 @@ object Day11 {
 
     def exec(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
       val i = target
-      val (cond, condNot) = fullInstruction.conditional match {
-        case None => (Some(i), None)
-        case Some(AccLt(y)) => (i.filterLt(y), i.filterGe(y))
-        case Some(AccGt(y)) => (i.filterGe(y + 1), i.filterLt(y + 1))
-      }
-      val value = cond.map(i => fullInstruction.instruction match {
+      val (cond, condNot) = conditionalFilters(fullInstruction)
+      val value = cond(i).map(i => fullInstruction.instruction match {
         case AccAdd(x) => i + x
         case SubAcc(x) => i.neg + x
       })
-      Seq(value, condNot).flatten
+      Seq(value, condNot(i)).flatten
     }
 
     override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
