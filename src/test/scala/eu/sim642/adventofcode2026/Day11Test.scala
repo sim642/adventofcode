@@ -26,4 +26,8 @@ class Day11Test extends AnyFunSuite {
   test("Part 1 input answer") {
     assert(Day11.run(parseFullInstructions(input)) == 13916630)
   }
+
+  test("Part 2 examples") {
+    assert(count(parseFullInstructions(exampleInput)) == 40)
+  }
 }
