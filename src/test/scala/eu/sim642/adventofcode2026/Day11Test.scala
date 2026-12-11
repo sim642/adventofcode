@@ -30,4 +30,8 @@ class Day11Test extends AnyFunSuite {
   test("Part 2 examples") {
     assert(count(parseFullInstructions(exampleInput)) == 40)
   }
+
+  test("Part 2 input answer") {
+    assert(count(parseFullInstructions(input)) == 193503100371580L)
+  }
 }

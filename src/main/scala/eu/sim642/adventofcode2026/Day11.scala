@@ -1,7 +1,8 @@
 package eu.sim642.adventofcode2026
 
-import Day11.Instruction._
-import Day11.Conditional._
+import Day11.Instruction.*
+import Day11.Conditional.*
+import eu.sim642.adventofcode2016.Day20.{Interval, mergeIntervals}
 
 object Day11 {
 
@@ -42,7 +43,7 @@ object Day11 {
       println("DONE;")
     }*/
 
-    val all = fullInstructions.reverse.foldLeft(Set(target))({ case (targets, instruction) =>
+    /*val all = fullInstructions.reverse.foldLeft(Set(target))({ case (targets, instruction) =>
       println(targets)
       println(instruction)
       targets.flatMap(target => {
@@ -64,7 +65,53 @@ object Day11 {
 
     println(all)
 
-    all.size
+    all.size*/
+
+    extension (interval: Interval) {
+      infix def +(other: Long): Interval = Interval(interval.min + other, interval.max + other)
+      def neg: Interval = Interval(-interval.max, -interval.min)
+
+      def filterLt(y: Long): Option[Interval] = {
+        if (interval.max < y)
+          Some(interval)
+        else if (!(interval.min < y))
+          None
+        else
+          Some(Interval(interval.min, y - 1))
+      }
+      def filterGe(y: Long): Option[Interval] = {
+        if (interval.min >= y)
+          Some(interval)
+        else if (!(interval.max >= y))
+          None
+        else
+          Some(Interval(y, interval.max))
+      }
+    }
+
+    val all = fullInstructions.reverse.foldLeft(Seq(Interval(2026, 2026)))({ case (targets, instruction) =>
+      //println(targets)
+      //println(instruction)
+      val intervals = targets.flatMap(target => {
+        instruction match {
+          case FullInstruction(AccAdd(x), None) => Seq(target + (-x))
+          case FullInstruction(SubAcc(x), None) => Seq(target.neg + x)
+          case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
+            Seq(target + (-x)).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
+          case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
+            Seq(target.neg + x).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
+          case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
+            Seq(target + (-x)).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
+          case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
+            Seq(target.neg + x).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
+        }
+      })
+      mergeIntervals(intervals)
+    })
+
+    //println(all)
+
+    all.map(_.size).sum
   }
 
   def parseConditional(s: String): Conditional = s match {
