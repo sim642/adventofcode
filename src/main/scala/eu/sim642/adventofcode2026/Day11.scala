@@ -1,7 +1,7 @@
 package eu.sim642.adventofcode2026
 
 import Day11.Instruction.*
-import Day11.Conditional.*
+import Day11.Condition.*
 import eu.sim642.adventofcode2016.Day20.{Interval, mergeIntervals}
 
 object Day11 {
@@ -11,21 +11,21 @@ object Day11 {
     case SubAcc(x: Long)
   }
 
-  enum Conditional {
+  enum Condition {
     case AccLt(y: Long)
     case AccGt(y: Long)
   }
 
-  case class FullInstruction(instruction: Instruction, conditional: Option[Conditional])
+  case class ConditionalInstruction(instruction: Instruction, condition: Option[Condition])
 
-  def run(fullInstruction: FullInstruction, acc: Long): Long = {
-    val conditionalValue = fullInstruction.conditional match {
+  def exec(conditionalInstruction: ConditionalInstruction, acc: Long): Long = {
+    val condition = conditionalInstruction.condition match {
       case None => true
       case Some(AccLt(y)) => acc < y
       case Some(AccGt(y)) => acc > y
     }
-    if (conditionalValue) {
-      fullInstruction.instruction match {
+    if (condition) {
+      conditionalInstruction.instruction match {
         case AccAdd(x) => acc + x
         case SubAcc(x) => x - acc
       }
@@ -34,114 +34,115 @@ object Day11 {
       acc
   }
 
-  def run(fullInstructions: Seq[FullInstruction], acc: Long = 2026): Long =
-    fullInstructions.foldLeft(acc)((acc, instruction) => run(instruction, acc))
+  def exec(conditionalInstructions: Seq[ConditionalInstruction], acc: Long = 2026): Long =
+    conditionalInstructions.foldLeft(acc)((acc, instruction) => exec(instruction, acc))
+
 
   trait Part2Solution {
-    def count(fullInstructions: Seq[FullInstruction], target: Long = 2026): Long
+    def countAccs(conditionalInstructions: Seq[ConditionalInstruction], target: Long = 2026): Long
   }
 
-  /*for (i <- 400 to 500) {
-    fullInstructions.scanLeft(i.toLong)((acc, instruction) => run(instruction, acc)).zipWithIndex.tapEach((acc, i) => print(s"N${acc}_$i -> "))
-    println("DONE;")
-  }*/
-
   object BackwardSetPart2Solution extends Part2Solution {
-    def execBackward(fullInstruction: FullInstruction, target: Long): Seq[Long] = {
-      val value = fullInstruction.instruction match {
+    def execBackward(conditionalInstruction: ConditionalInstruction, target: Long): Iterable[Long] = {
+      val acc = conditionalInstruction.instruction match {
         case AccAdd(x) => target - x
         case SubAcc(x) => x - target
       }
-      fullInstruction.conditional match {
-        case None => Seq(value)
-        case Some(AccLt(y)) => Seq(value).filter(_ < y) ++ Seq(target).filterNot(_ < y)
-        case Some(AccGt(y)) => Seq(value).filter(_ > y) ++ Seq(target).filterNot(_ > y)
+      conditionalInstruction.condition match {
+        case None => Some(acc)
+        case Some(AccLt(y)) => Some(acc).filter(_ < y) ++ Some(target).filterNot(_ < y)
+        case Some(AccGt(y)) => Some(acc).filter(_ > y) ++ Some(target).filterNot(_ > y)
       }
     }
 
-    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
-      val all = fullInstructions.foldRight(Set(target))({ case (instruction, targets) =>
+    def execBackward(conditionalInstructions: Seq[ConditionalInstruction], target: Long): Set[Long] = {
+      conditionalInstructions.foldRight(Set(target))({ case (instruction, targets) =>
         targets.flatMap(execBackward(instruction, _))
       })
+    }
 
-      all.size
+    override def countAccs(conditionalInstructions: Seq[ConditionalInstruction], target: Long): Long = {
+      val accs = execBackward(conditionalInstructions, target)
+      accs.size
+    }
+  }
+
+  extension (interval: Interval) {
+    def +(x: Long): Interval = Interval(interval.min + x, interval.max + x)
+    def unary_- : Interval = Interval(-interval.max, -interval.min)
+
+    def filterLt(y: Long): Option[Interval] = {
+      if (interval.min < y)
+        Some(Interval(interval.min, interval.max min (y - 1)))
+      else
+        None
+    }
+
+    def filterGe(y: Long): Option[Interval] = {
+      if (y <= interval.max)
+        Some(Interval(interval.min max y, interval.max))
+      else
+        None
+    }
+  }
+
+  def conditionFilters(condition: Option[Condition]): (Interval => Option[Interval], Interval => Option[Interval]) = {
+    condition match {
+      case None => (Some(_), _ => None)
+      case Some(AccLt(y)) => (_.filterLt(y), _.filterGe(y))
+      case Some(AccGt(y)) => (_.filterGe(y + 1), _.filterLt(y + 1))
     }
   }
 
   object BackwardIntervalPart2Solution extends Part2Solution {
-    extension (interval: Interval) {
-      infix def +(other: Long): Interval = Interval(interval.min + other, interval.max + other)
-      def neg: Interval = Interval(-interval.max, -interval.min)
-
-      def filterLt(y: Long): Option[Interval] = {
-        if (interval.max < y)
-          Some(interval)
-        else if (!(interval.min < y))
-          None
-        else
-          Some(Interval(interval.min, y - 1))
-      }
-      def filterGe(y: Long): Option[Interval] = {
-        if (interval.min >= y)
-          Some(interval)
-        else if (!(interval.max >= y))
-          None
-        else
-          Some(Interval(y, interval.max))
-      }
-    }
-
-    def conditionalFilters(fullInstruction: FullInstruction): (Interval => Option[Interval], Interval => Option[Interval]) = {
-      fullInstruction.conditional match {
-        case None => (Some(_), _ => None)
-        case Some(AccLt(y)) => (_.filterLt(y), _.filterGe(y))
-        case Some(AccGt(y)) => (_.filterGe(y + 1), _.filterLt(y + 1))
-      }
-    }
-
-    def execBackward(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
-      val value = fullInstruction.instruction match {
+    def execBackward(conditionalInstruction: ConditionalInstruction, target: Interval): Iterable[Interval] = {
+      val (conditionTrue, conditionFalse) = conditionFilters(conditionalInstruction.condition)
+      val acc = conditionalInstruction.instruction match {
         case AccAdd(x) => target + (-x)
-        case SubAcc(x) => target.neg + x
+        case SubAcc(x) => -target + x
       }
-      val (cond, condNot) = conditionalFilters(fullInstruction)
-      Seq(value).flatMap(cond) ++ Seq(target).flatMap(condNot)
+      conditionTrue(acc) ++ conditionFalse(target)
     }
 
-    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
-      val all = fullInstructions.foldRight(Seq(Interval(2026, 2026)))({ case (instruction, targets) =>
-        val intervals = targets.flatMap(execBackward(instruction, _))
-        mergeIntervals(intervals)
+    def execBackward(conditionalInstructions: Seq[ConditionalInstruction], target: Interval): Seq[Interval] = {
+      conditionalInstructions.foldRight(Seq(target))({ case (instruction, targets) =>
+        mergeIntervals(targets.flatMap(execBackward(instruction, _)))
       })
+    }
 
-      all.map(_.size).sum
+    override def countAccs(conditionalInstructions: Seq[ConditionalInstruction], target: Long): Long = {
+      val accs = execBackward(conditionalInstructions, Interval(target, target))
+      accs.map(_.size).sum
     }
   }
 
   object ForwardIntervalPart2Solution extends Part2Solution {
-    import BackwardIntervalPart2Solution._
-
-    def exec(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
-      val i = target
-      val (cond, condNot) = conditionalFilters(fullInstruction)
-      val value = cond(i).map(i => fullInstruction.instruction match {
-        case AccAdd(x) => i + x
-        case SubAcc(x) => i.neg + x
+    def exec(conditionalInstruction: ConditionalInstruction, acc: Interval): Iterable[Interval] = {
+      val (conditionTrue, conditionFalse) = conditionFilters(conditionalInstruction.condition)
+      val newAcc = conditionTrue(acc).map(acc => conditionalInstruction.instruction match {
+        case AccAdd(x) => acc + x
+        case SubAcc(x) => -acc + x
       })
-      Seq(value, condNot(i)).flatten
+      newAcc ++ conditionFalse(acc)
     }
 
-    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
-      // TODO: don't hardcode bounds which are big enough but not too big to overflow
-      val all = fullInstructions.foldLeft(Map(Interval(-71796326612712L, 149288367527273L) -> 1L))({ case (accs, instruction) =>
-        accs.view.flatMap(p => exec(instruction, p._1).map(_ -> p._2)).groupMapReduce(_._1)(_._2)(_ + _)
+    def execCounts(conditionalInstructions: Seq[ConditionalInstruction], acc: Interval): Map[Interval, Long] = {
+      conditionalInstructions.foldLeft(Map(acc -> 1L))({ case (accCounts, instruction) =>
+        accCounts.view
+          .flatMap((acc, count) => exec(instruction, acc).map(_ -> count))
+          .groupMapReduce(_._1)(_._2)(_ + _)
       })
+    }
 
-      all.filter(_._1.contains(target)).values.sum
+    override def countAccs(conditionalInstructions: Seq[ConditionalInstruction], target: Long): Long = {
+      // TODO: don't hardcode bounds which are big enough but not too big to overflow
+      val accCounts = execCounts(conditionalInstructions, Interval(-71796326612712L, 149288367527273L))
+      accCounts.filter(_._1.contains(target)).values.sum
     }
   }
 
-  def parseConditional(s: String): Conditional = s match {
+
+  def parseCondition(s: String): Condition = s match {
     case s"acc < $y" => AccLt(y.toLong)
     case s"acc > $y" => AccGt(y.toLong)
   }
@@ -151,17 +152,17 @@ object Day11 {
     case s"$x - acc" => SubAcc(x.toLong)
   }
 
-  def parseFullInstruction(s: String): FullInstruction = s match {
-    case s"acc = $instructionStr if $conditionalStr" => FullInstruction(parseInstruction(instructionStr), Some(parseConditional(conditionalStr)))
-    case s"acc = $instructionStr" => FullInstruction(parseInstruction(instructionStr), None)
+  def parseConditionalInstruction(s: String): ConditionalInstruction = s match {
+    case s"acc = $instructionStr if $conditionStr" => ConditionalInstruction(parseInstruction(instructionStr), Some(parseCondition(conditionStr)))
+    case s"acc = $instructionStr" => ConditionalInstruction(parseInstruction(instructionStr), None)
   }
 
-  def parseFullInstructions(input: String): Seq[FullInstruction] = input.linesIterator.map(parseFullInstruction).toSeq
+  def parseFullInstructions(input: String): Seq[ConditionalInstruction] = input.linesIterator.map(parseConditionalInstruction).toSeq
 
   lazy val input: String = scala.io.Source.fromInputStream(getClass.getResourceAsStream("day11.txt")).mkString.trim
 
   def main(args: Array[String]): Unit = {
-    println(run(parseFullInstructions(input)))
-    println(BackwardIntervalPart2Solution.count(parseFullInstructions(input)))
+    println(exec(parseFullInstructions(input)))
+    println(BackwardIntervalPart2Solution.countAccs(parseFullInstructions(input)))
   }
 }

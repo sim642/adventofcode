@@ -31,11 +31,11 @@ object Day11Test {
   class Part1Test extends AnyFunSuite {
 
     test("Part 1 examples") {
-      assert(Day11.run(parseFullInstructions(exampleInput)) == 3545)
+      assert(exec(parseFullInstructions(exampleInput)) == 3545)
     }
 
     test("Part 1 input answer") {
-      assert(Day11.run(parseFullInstructions(input)) == 13916630)
+      assert(exec(parseFullInstructions(input)) == 13916630)
     }
   }
 
@@ -44,12 +44,12 @@ object Day11Test {
     protected val testInput: Boolean = true
 
     test("Part 2 examples") {
-      assert(part2Solution.count(parseFullInstructions(exampleInput)) == 40)
+      assert(part2Solution.countAccs(parseFullInstructions(exampleInput)) == 40)
     }
 
     if (testInput) {
       test("Part 2 input answer") {
-        assert(part2Solution.count(parseFullInstructions(input)) == 193503100371580L)
+        assert(part2Solution.countAccs(parseFullInstructions(input)) == 193503100371580L)
       }
     }
   }
