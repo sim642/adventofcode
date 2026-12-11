@@ -48,17 +48,14 @@ object Day11 {
 
   object BackwardSetPart2Solution extends Part2Solution {
     def execBackward(fullInstruction: FullInstruction, target: Long): Seq[Long] = {
-      fullInstruction match {
-        case FullInstruction(AccAdd(x), None) => Seq(target - x)
-        case FullInstruction(SubAcc(x), None) => Seq(x - target)
-        case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
-          Seq(target - x).filter(_ < y) ++ Seq(target).filterNot(_ < y)
-        case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
-          Seq(x - target).filter(_ < y) ++ Seq(target).filterNot(_ < y)
-        case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
-          Seq(target - x).filter(_ > y) ++ Seq(target).filterNot(_ > y)
-        case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
-          Seq(x - target).filter(_ > y) ++ Seq(target).filterNot(_ > y)
+      val value = fullInstruction.instruction match {
+        case AccAdd(x) => target - x
+        case SubAcc(x) => x - target
+      }
+      fullInstruction.conditional match {
+        case None => Seq(value)
+        case Some(AccLt(y)) => Seq(value).filter(_ < y) ++ Seq(target).filterNot(_ < y)
+        case Some(AccGt(y)) => Seq(value).filter(_ > y) ++ Seq(target).filterNot(_ > y)
       }
     }
 
@@ -95,17 +92,14 @@ object Day11 {
     }
 
     def execBackward(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
-      fullInstruction match {
-        case FullInstruction(AccAdd(x), None) => Seq(target + (-x))
-        case FullInstruction(SubAcc(x), None) => Seq(target.neg + x)
-        case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
-          Seq(target + (-x)).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
-        case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
-          Seq(target.neg + x).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
-        case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
-          Seq(target + (-x)).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
-        case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
-          Seq(target.neg + x).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
+      val value = fullInstruction.instruction match {
+        case AccAdd(x) => target + (-x)
+        case SubAcc(x) => target.neg + x
+      }
+      fullInstruction.conditional match {
+        case None => Seq(value)
+        case Some(AccLt(y)) => Seq(value).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
+        case Some(AccGt(y)) => Seq(value).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
       }
     }
 
