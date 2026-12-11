@@ -47,78 +47,73 @@ object Day11 {
   }*/
 
   object BackwardSetPart2Solution extends Part2Solution {
-    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
-      val all = fullInstructions.reverse.foldLeft(Set(target))({ case (targets, instruction) =>
-        //println(targets)
-        //println(instruction)
-        targets.flatMap(target => {
-          instruction match {
-            case FullInstruction(AccAdd(x), None) => Seq(target - x)
-            case FullInstruction(SubAcc(x), None) => Seq(x - target)
-            case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
-              Seq(target - x).filter(_ < y) ++ Seq(target).filterNot(_ < y)
-            case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
-              Seq(x - target).filter(_ < y) ++ Seq(target).filterNot(_ < y)
-            case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
-              Seq(target - x).filter(_ > y) ++ Seq(target).filterNot(_ > y)
-            case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
-              Seq(x - target).filter(_ > y) ++ Seq(target).filterNot(_ > y)
-            //case _ => ???
-          }
-        })
-      })
+    def execBackward(fullInstruction: FullInstruction, target: Long): Seq[Long] = {
+      fullInstruction match {
+        case FullInstruction(AccAdd(x), None) => Seq(target - x)
+        case FullInstruction(SubAcc(x), None) => Seq(x - target)
+        case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
+          Seq(target - x).filter(_ < y) ++ Seq(target).filterNot(_ < y)
+        case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
+          Seq(x - target).filter(_ < y) ++ Seq(target).filterNot(_ < y)
+        case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
+          Seq(target - x).filter(_ > y) ++ Seq(target).filterNot(_ > y)
+        case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
+          Seq(x - target).filter(_ > y) ++ Seq(target).filterNot(_ > y)
+      }
+    }
 
-      //println(all)
+    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
+      val all = fullInstructions.foldRight(Set(target))({ case (instruction, targets) =>
+        targets.flatMap(execBackward(instruction, _))
+      })
 
       all.size
     }
   }
 
   object BackwardIntervalPart2Solution extends Part2Solution {
-    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
-      extension (interval: Interval) {
-        infix def +(other: Long): Interval = Interval(interval.min + other, interval.max + other)
-        def neg: Interval = Interval(-interval.max, -interval.min)
+    extension (interval: Interval) {
+      infix def +(other: Long): Interval = Interval(interval.min + other, interval.max + other)
+      def neg: Interval = Interval(-interval.max, -interval.min)
 
-        def filterLt(y: Long): Option[Interval] = {
-          if (interval.max < y)
-            Some(interval)
-          else if (!(interval.min < y))
-            None
-          else
-            Some(Interval(interval.min, y - 1))
-        }
-        def filterGe(y: Long): Option[Interval] = {
-          if (interval.min >= y)
-            Some(interval)
-          else if (!(interval.max >= y))
-            None
-          else
-            Some(Interval(y, interval.max))
-        }
+      def filterLt(y: Long): Option[Interval] = {
+        if (interval.max < y)
+          Some(interval)
+        else if (!(interval.min < y))
+          None
+        else
+          Some(Interval(interval.min, y - 1))
       }
+      def filterGe(y: Long): Option[Interval] = {
+        if (interval.min >= y)
+          Some(interval)
+        else if (!(interval.max >= y))
+          None
+        else
+          Some(Interval(y, interval.max))
+      }
+    }
 
-      val all = fullInstructions.reverse.foldLeft(Seq(Interval(2026, 2026)))({ case (targets, instruction) =>
-        //println(targets)
-        //println(instruction)
-        val intervals = targets.flatMap(target => {
-          instruction match {
-            case FullInstruction(AccAdd(x), None) => Seq(target + (-x))
-            case FullInstruction(SubAcc(x), None) => Seq(target.neg + x)
-            case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
-              Seq(target + (-x)).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
-            case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
-              Seq(target.neg + x).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
-            case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
-              Seq(target + (-x)).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
-            case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
-              Seq(target.neg + x).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
-          }
-        })
+    def execBackward(fullInstruction: FullInstruction, target: Interval): Seq[Interval] = {
+      fullInstruction match {
+        case FullInstruction(AccAdd(x), None) => Seq(target + (-x))
+        case FullInstruction(SubAcc(x), None) => Seq(target.neg + x)
+        case FullInstruction(AccAdd(x), Some(AccLt(y))) =>
+          Seq(target + (-x)).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
+        case FullInstruction(SubAcc(x), Some(AccLt(y))) =>
+          Seq(target.neg + x).flatMap(_.filterLt(y)) ++ Seq(target).flatMap(_.filterGe(y))
+        case FullInstruction(AccAdd(x), Some(AccGt(y))) =>
+          Seq(target + (-x)).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
+        case FullInstruction(SubAcc(x), Some(AccGt(y))) =>
+          Seq(target.neg + x).flatMap(_.filterGe(y + 1)) ++ Seq(target).flatMap(_.filterLt(y + 1))
+      }
+    }
+
+    override def count(fullInstructions: Seq[FullInstruction], target: Long): Long = {
+      val all = fullInstructions.foldRight(Seq(Interval(2026, 2026)))({ case (instruction, targets) =>
+        val intervals = targets.flatMap(execBackward(instruction, _))
         mergeIntervals(intervals)
       })
-
-      //println(all)
 
       all.map(_.size).sum
     }
