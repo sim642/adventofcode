@@ -1,9 +1,16 @@
 package eu.sim642.adventofcode2026
 
-import Day12._
+import Day12.*
+import Day12Test.*
+import org.scalatest.Suites
 import org.scalatest.funsuite.AnyFunSuite
 
-class Day12Test extends AnyFunSuite {
+class Day12Test extends Suites(
+  new GeneralSolutionTest,
+  new GeneralMiddleStartSolutionTest,
+)
+
+object Day12Test {
 
   val exampleInput =
     """Room "T":
@@ -65,13 +72,29 @@ class Day12Test extends AnyFunSuite {
       |##..#
       |##.##""".stripMargin
 
-  test("Part 1 examples") {
-    assert(fewestSteps(parseRooms(exampleInput), 0) == 6)
-    assert(fewestSteps(parseRooms(exampleInput), 1) == 40)
-    assert(fewestSteps(parseRooms(exampleInput)) == 19472200)
+  abstract class SolutionTest(solution: Solution) extends AnyFunSuite {
+
+    protected val testLarge: Boolean = true
+
+    test("Part 1 examples") {
+      assert(solution.fewestSteps(parseRooms(exampleInput), 0) == 6)
+      assert(solution.fewestSteps(parseRooms(exampleInput), 1) == 40)
+
+      if (testLarge) {
+        assert(solution.fewestSteps(parseRooms(exampleInput)) == 19472200)
+      }
+    }
+
+    if (testLarge) {
+      test("Part 1 input answer") {
+        assert(solution.fewestSteps(parseRooms(input)) == 797942033276968L)
+      }
+    }
   }
 
-  test("Part 1 input answer") {
-    assert(fewestSteps(parseRooms(input)) == 797942033276968L)
+  class GeneralSolutionTest extends SolutionTest(GeneralSolution) {
+    override protected val testLarge: Boolean = false
   }
+
+  class GeneralMiddleStartSolutionTest extends SolutionTest(GeneralMiddleStartSolution)
 }
