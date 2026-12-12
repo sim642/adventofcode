@@ -20,6 +20,41 @@ object Day12 {
     def fewestSteps(rooms: Rooms, depth: Int = 1 + 8): Long
   }
 
+  trait LongGraphTraversal[A] {
+    val startNode: A
+    def neighbors(node: A): IterableOnce[(A, Long)]
+  }
+
+  // copied from Dijkstra
+  def longDijkstraTraverse[A](graphTraversal: LongGraphTraversal[A]): collection.Map[A, Long] = {
+    val visitedDistance: mutable.Map[A, Long] = mutable.Map.empty
+    val toVisit: mutable.PriorityQueue[(Long, A)] = mutable.PriorityQueue.empty(using Ordering.by(-_._1))
+
+    def enqueue(node: A, dist: Long): Unit = {
+      toVisit.enqueue((dist, node))
+    }
+
+    enqueue(graphTraversal.startNode, 0)
+
+    while (toVisit.nonEmpty) {
+      val (dist, node) = toVisit.dequeue()
+      if (!visitedDistance.contains(node)) {
+        visitedDistance(node) = dist
+
+        def goNeighbor(newNode: A, distDelta: Long): Unit = {
+          if (!visitedDistance.contains(newNode)) { // avoids some unnecessary queue duplication but not all
+            val newDist = dist + distDelta
+            enqueue(newNode, newDist)
+          }
+        }
+
+        graphTraversal.neighbors(node).iterator.foreach(goNeighbor.tupled)
+      }
+    }
+
+    visitedDistance
+  }
+
   object GeneralSolution extends Solution {
     def makeEdgeDists(rooms: Rooms): (RoomName, List[Pos]) => Map[List[Pos], Long] = {
       val memo = mutable.Map.empty[(RoomName, List[Pos]), Map[List[Pos], Long]]
@@ -57,74 +92,29 @@ object Day12 {
           val width = grid(0).size
           val height = grid.size
 
-          /*val graphTraversal = new GraphTraversal[List[Pos]] {
-          override val startNode: List[Pos] = poss
+          val graphTraversal = new LongGraphTraversal[List[Pos]] {
+            override val startNode: List[Pos] = poss
 
-          override def neighbors(poss: List[Pos]): IterableOnce[(List[Pos], Long)] = {
-            val pos = poss.head
-            val distsInner = edgeDists(grid(pos), poss.tail).map((newPoss, dist) => (pos :: newPoss) -> dist)
-            val distsOuter =
-              Seq(
-                Pos(-1, 0) -> (poss.tail.forall(_.x == 0), poss.tail.map(p => Pos(width - 1, p.y))),
-                Pos(1, 0) -> (poss.tail.forall(_.x == width - 1), poss.tail.map(p => Pos(0, p.y))),
-                Pos(0, -1) -> (poss.tail.forall(_.y == 0), poss.tail.map(p => Pos(p.x, height - 1))),
-                Pos(0, 1) -> (poss.tail.forall(_.y == height - 1), poss.tail.map(p => Pos(p.x, 0))),
-              )
-                .map(p => (pos + p._1, p._2))
-                .filter(p => grid.containsPos(p._1))
-                .filter(_._2._1)
-                .map(p => (p._1 :: p._2._2) -> 1L)
-                .toMap
-            distsInner ++ distsOuter
-          }
-        }*/
-
-          def neighbors(poss: List[Pos]): IterableOnce[(List[Pos], Long)] = {
-            val pos = poss.head
-            val distsInner = edgeDists(grid(pos), poss.tail).map((newPoss, dist) => (pos :: newPoss) -> dist)
-            val distsOuter =
-              Seq(
-                Pos(-1, 0) -> (poss.tail.forall(_.x == 0), poss.tail.map(p => Pos(width - 1, p.y))),
-                Pos(1, 0) -> (poss.tail.forall(_.x == width - 1), poss.tail.map(p => Pos(0, p.y))),
-                Pos(0, -1) -> (poss.tail.forall(_.y == 0), poss.tail.map(p => Pos(p.x, height - 1))),
-                Pos(0, 1) -> (poss.tail.forall(_.y == height - 1), poss.tail.map(p => Pos(p.x, 0))),
-              )
-                .map(p => (pos + p._1, p._2))
-                .filter(p => grid.containsPos(p._1))
-                .filter(_._2._1)
-                .map(p => (p._1 :: p._2._2) -> 1L)
-                .toMap
-            distsInner ++ distsOuter
-          }
-
-          type A = List[Pos]
-
-          val visitedDistance: mutable.Map[A, Long] = mutable.Map.empty
-          val toVisit: mutable.PriorityQueue[(Long, A)] = mutable.PriorityQueue.empty(using Ordering.by(-_._1))
-
-          def enqueue(node: A, dist: Long): Unit = {
-            toVisit.enqueue((dist, node))
-          }
-
-          enqueue(poss, 0)
-
-          while (toVisit.nonEmpty) {
-            val (dist, node) = toVisit.dequeue()
-            if (!visitedDistance.contains(node)) {
-              visitedDistance(node) = dist
-
-              def goNeighbor(newNode: A, distDelta: Long): Unit = {
-                if (!visitedDistance.contains(newNode)) { // avoids some unnecessary queue duplication but not all
-                  val newDist = dist + distDelta
-                  enqueue(newNode, newDist)
-                }
-              }
-
-              neighbors(node).iterator.foreach(goNeighbor.tupled)
+            override def neighbors(poss: List[Pos]): IterableOnce[(List[Pos], Long)] = {
+              val pos = poss.head
+              val distsInner = edgeDists(grid(pos), poss.tail).map((newPoss, dist) => (pos :: newPoss) -> dist)
+              val distsOuter =
+                Seq(
+                  Pos(-1, 0) -> (poss.tail.forall(_.x == 0), poss.tail.map(p => Pos(width - 1, p.y))),
+                  Pos(1, 0) -> (poss.tail.forall(_.x == width - 1), poss.tail.map(p => Pos(0, p.y))),
+                  Pos(0, -1) -> (poss.tail.forall(_.y == 0), poss.tail.map(p => Pos(p.x, height - 1))),
+                  Pos(0, 1) -> (poss.tail.forall(_.y == height - 1), poss.tail.map(p => Pos(p.x, 0))),
+                )
+                  .map(p => (pos + p._1, p._2))
+                  .filter(p => grid.containsPos(p._1))
+                  .filter(_._2._1)
+                  .map(p => (p._1 :: p._2._2) -> 1L)
+                  .toMap
+              distsInner ++ distsOuter
             }
           }
 
-          val r = visitedDistance
+          val r = longDijkstraTraverse(graphTraversal)
             .view
             .filterKeys(newPos => (newPos.forall(_.x == 0) || newPos.forall(_.x == width - 1) || newPos.forall(_.y == 0) || newPos.forall(_.y == height - 1)) && newPos != poss)
             .map(p => p._1 -> p._2.toLong)
