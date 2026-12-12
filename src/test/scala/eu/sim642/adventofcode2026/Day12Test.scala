@@ -68,10 +68,10 @@ class Day12Test extends AnyFunSuite {
   test("Part 1 examples") {
     assert(fewestSteps(parseRooms(exampleInput), 0) == 6)
     assert(fewestSteps(parseRooms(exampleInput), 1) == 40)
-    //assert(fewestSteps(parseRooms(exampleInput)) == 19472200)
+    assert(fewestSteps(parseRooms(exampleInput)) == 19472200)
   }
 
-  //test("Part 1 input answer") {
-  //  println(parseRooms(input))
-  //}
+  test("Part 1 input answer") {
+    assert(fewestSteps(parseRooms(input)) == 797942033276968L)
+  }
 }
