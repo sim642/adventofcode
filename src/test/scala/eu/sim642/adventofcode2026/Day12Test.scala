@@ -8,6 +8,7 @@ import org.scalatest.funsuite.AnyFunSuite
 class Day12Test extends Suites(
   new GeneralSolutionTest,
   new GeneralMiddleStartSolutionTest,
+  new MiddleOnlySolutionTest,
 )
 
 object Day12Test {
@@ -97,4 +98,6 @@ object Day12Test {
   }
 
   class GeneralMiddleStartSolutionTest extends SolutionTest(GeneralMiddleStartSolution)
+
+  class MiddleOnlySolutionTest extends SolutionTest(MiddleOnlySolution)
 }

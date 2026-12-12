@@ -171,6 +171,101 @@ object Day12 {
     }
   }
 
+  object MiddleOnlySolution extends Solution {
+    def makeEdgeDists(rooms: Rooms): (RoomName, Int, Pos) => Map[Pos, Long] = {
+      val memo = mutable.Map.empty[(RoomName, Int, Pos), Map[Pos, Long]]
+
+      def edgeDists(roomName: RoomName, depth: Int, dir: Pos): Map[Pos, Long] = memo.getOrElseUpdate((roomName, depth, dir), {
+        //println((roomName, depth, dir))
+        if (depth == 1) {
+          val grid = rooms(roomName).mundane
+          val width = grid(0).size
+          val height = grid.size
+
+          def dirPos(dir: Pos): Pos = {
+            dir match {
+              case Pos(-1, 0) => Pos(0, height / 2)
+              case Pos(1, 0) => Pos(width - 1, height / 2)
+              case Pos(0, -1) => Pos(width / 2, 0)
+              case Pos(0, 1) => Pos(width / 2, height - 1)
+            }
+          }
+
+          val pos = dirPos(dir)
+
+          if (grid(pos))
+            assert(false)
+          else {
+            val graphTraversal = new GraphTraversal[Pos] with UnitNeighbors[Pos] {
+              override val startNode: Pos = pos
+
+              override def unitNeighbors(pos: Pos): IterableOnce[Pos] =
+                Pos.axisOffsets.map(pos + _).filter(grid.containsPos).filter(!grid(_))
+            }
+
+            val distances = BFS.traverse(graphTraversal).distances
+            val r = Pos.axisOffsets.view
+              .filter(_ != dir)
+              .flatMap(p => distances.get(dirPos(p)).map(p -> _.toLong))
+              .toMap
+            //println(r)
+            r
+          }
+        }
+        else {
+          val grid = rooms(roomName).recursive
+          val width = grid(0).size
+          val height = grid.size
+
+          def dirPos(dir: Pos): Pos = {
+            dir match {
+              case Pos(-1, 0) => Pos(0, height / 2)
+              case Pos(1, 0) => Pos(width - 1, height / 2)
+              case Pos(0, -1) => Pos(width / 2, 0)
+              case Pos(0, 1) => Pos(width / 2, height - 1)
+            }
+          }
+
+          val pos = dirPos(dir)
+
+          val graphTraversal = new LongGraphTraversal[(Pos, Pos)] {
+            override val startNode: (Pos, Pos) = (pos, dir)
+
+            override def neighbors(poss: (Pos, Pos)): IterableOnce[((Pos, Pos), Long)] = {
+              val pos = poss._1
+              val dir = poss._2
+              val distsInner = edgeDists(grid(pos), depth - 1, dir).map((newDir, dist) => (pos, newDir) -> dist)
+              val distsOuter = {
+                val newPos = pos + dir
+                val newDir = -dir
+                if (grid.containsPos(newPos))
+                  Map((newPos, newDir) -> 1L)
+                else
+                  Map.empty
+              }
+              distsInner ++ distsOuter
+            }
+          }
+
+          val distances = longDijkstraTraverse(graphTraversal)
+          val r = Pos.axisOffsets.view
+            .filter(_ != dir)
+            .flatMap(p => distances.get((dirPos(p), p)).map(p -> _.toLong))
+            .toMap
+          //println(r)
+          r
+        }
+      })
+
+      edgeDists
+    }
+
+    override def fewestSteps(rooms: Rooms, depth: Int): Long = {
+      val edgeDists = makeEdgeDists(rooms)
+      edgeDists('T', depth + 1, Pos(-1, 0))(Pos(1, 0))
+    }
+  }
+
 
   def parseGrid(s: String): Grid[Char] = s.linesIterator.map(_.toVector).toVector
 
