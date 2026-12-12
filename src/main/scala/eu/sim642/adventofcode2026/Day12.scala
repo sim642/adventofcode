@@ -162,23 +162,12 @@ object Day12 {
       val width = rooms.head._2.mundane(0).size
       val height = rooms.head._2.mundane.size
 
-      @tailrec
-      def helper(depth: Int, acc: List[Pos]): Option[Long] = {
-        if (depth < 0) {
-          val acc2 = acc.reverse // TODO: no need to actually reverse?
-          println(acc2)
-          edgeDists('T', acc2)
-            .view
-            .filterKeys(_.forall(_.x == width - 1))
-            .values
-            .minOption
-        }
-        else {
-          helper(depth - 1, Pos(0, height / 2) :: acc) // TODO: assuming exact middle!
-        }
-      }
-
-      helper(depth, Nil).get
+      val poss = List.fill(depth + 1)(Pos(0, height / 2)) // TODO: assuming exact middle!
+      edgeDists('T', poss)
+        .view
+        .filterKeys(_.forall(_.x == width - 1))
+        .values
+        .min
     }
   }
 
